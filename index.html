@@ -2,13 +2,13 @@
 <html lang="it">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f6f4ec"><title>Query Bosco — palestra di basi di dati</title>
+  <meta name="theme-color" content="#f6f7fb"><title>SQL Practice — esercizi interattivi di basi di dati</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <!-- Barra di navigazione e stato della riserva di indizi. -->
   <header class="topbar">
-    <a class="brand" href="#home" aria-label="Query Bosco, pagina iniziale"><span class="brand-mark">⌘</span><span>query<span class="brand-light">bosco</span><small>palestra di basi di dati</small></span></a>
+    <a class="brand" href="#home" aria-label="SQL Practice, pagina iniziale"><span class="brand-mark">SQL</span><span>SQL<span class="brand-light"> Practice</span><small>ESERCIZI INTERATTIVI DI BASI DI DATI</small></span></a>
     <nav id="main-nav" aria-label="Sezioni principali">
       <button data-section="exercises" class="nav-link active">Esercizi</button><button data-section="puzzles" class="nav-link">Casi SQL</button><button data-section="ai" class="nav-link">Ricerca AI</button><button data-section="database" class="nav-link">Database</button>
     </nav>
@@ -26,7 +26,7 @@
     <section id="section-database" class="section"><div class="page-intro"><div class="eyebrow">I TUOI DATI, IL TUO LABORATORIO</div><h1>Database <em>di pratica</em></h1><p>Usa i database dell’eserciziario oppure crea un nuovo ambiente, definisci tabelle e carica dati da CSV.</p></div><div class="db-grid"><article class="panel"><div class="panel-title"><span class="round-icon">▤</span><div><h2>Esplora un database</h2><p>Schema e alcune righe di esempio.</p></div></div><label>Database<select id="db-select"></select></label><div id="db-details" class="db-details"></div></article><article class="panel"><div class="panel-title"><span class="round-icon">＋</span><div><h2>Crea un database</h2><p>Un contenitore locale per i tuoi esercizi.</p></div></div><form id="create-db-form" class="inline-form"><input name="name" placeholder="es. universita" required pattern="[A-Za-z0-9_-]{1,48}"><button class="button primary">Crea</button></form><hr><div class="panel-title compact"><span class="round-icon">▦</span><div><h2>Nuova tabella</h2><p>Definisci le colonne e la chiave primaria.</p></div></div><form id="create-table-form"><label>Database<select id="table-db-select" required></select></label><label>Nome tabella<input name="table" placeholder="es. Studente" required pattern="[A-Za-z][A-Za-z0-9_]{0,62}"></label><label>Colonne <small>(una per riga: nome, tipo, PK, NOT NULL)</small><textarea name="columns" rows="4" placeholder="Matricola, INTEGER, PK, NOT NULL&#10;Nome, TEXT, NOT NULL&#10;Corso, TEXT"></textarea></label><button class="button secondary">Crea tabella</button></form><hr><div class="panel-title compact"><span class="round-icon">⇧</span><div><h2>Importa un CSV</h2><p>La prima riga deve contenere i nomi delle colonne.</p></div></div><form id="csv-form"><label>Database e tabella<select id="csv-table-select" required></select></label><label>File CSV<input id="csv-file" type="file" accept=".csv,text/csv" required></label><button class="button secondary">Importa righe</button></form><div id="db-feedback" class="feedback"></div></article></div></section>
   </main>
   <!-- Piè di pagina con accesso rapido ai progressi. -->
-  <footer><span>⌘ querybosco</span><span>Impara facendo, un risultato alla volta.</span><button data-section="progress" id="progress-open">I miei progressi →</button></footer>
+  <footer><span>SQL Practice</span><span>Impara facendo, un risultato alla volta.</span><button data-section="progress" id="progress-open">I miei progressi →</button></footer>
   <dialog id="solution-dialog" class="solution-dialog"><button class="dialog-close" aria-label="Chiudi">×</button><div class="eyebrow">CONFRONTA IL RAGIONAMENTO</div><h2>Soluzione e spiegazione</h2><pre id="solution-sql"></pre><p id="solution-explanation"></p></dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>

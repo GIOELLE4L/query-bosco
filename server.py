@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Server locale di Query Bosco, database didattici e adapter per API AI compatibili."""
+"""Server locale di SQL Practice, database didattici e adapter per API AI compatibili."""
 from __future__ import annotations
 
 import csv
@@ -461,7 +461,7 @@ if __name__ == "__main__":
     AI_SETTINGS = load_ai_config()
     seed()
     host,port="127.0.0.1",int(os.environ.get("PORT","8765"))
-    print(f"Query Bosco pronto: http://{host}:{port}")
+    print(f"SQL Practice pronto: http://{host}:{port}")
     if AI_SETTINGS["api_key"] and AI_SETTINGS["base_url"]:
         try:
             available = available_ai_models()

@@ -1,4 +1,4 @@
-// Interfaccia Query Bosco: collega gli eventi UI agli endpoint locali e mostra i risultati.
+// Interfaccia SQL Practice: collega gli eventi UI agli endpoint locali e mostra i risultati.
 const $ = s => document.querySelector(s);
 const api = async (path, body) => {
   const res = await fetch(path, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {});

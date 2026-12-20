@@ -1,4 +1,4 @@
-# Query Bosco
+# SQL Practice
 
 Palestra locale per esercitarsi su SQL e basi di dati, con esercizi guidati, casi investigativi e generazione assistita di tracce.
 
