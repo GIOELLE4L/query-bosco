@@ -1,0 +1,15 @@
+# Configurazione locale: contiene endpoint e credenziale API personale.
+.ai-config.json
+.env
+.gemini-key
+
+# Dati personali di avanzamento ed esercizi generati dall'utente.
+data/progress.json
+data/user_exercises.json
+
+# Database didattici rigenerati dal server al primo avvio.
+databases/*.db
+
+# File temporanei Python.
+__pycache__/
+*.py[cod]
