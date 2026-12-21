@@ -39,3 +39,10 @@ main{max-width:1320px;padding-inline:clamp(20px,3vw,42px)}
 @media(max-width:900px){.topbar{flex-wrap:wrap}.layout{grid-template-columns:1fr;gap:18px}.sidebar{position:static}.category-list{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px}.category-button{width:auto;white-space:nowrap;flex:0 0 auto}.tip-card{display:none}}
 @media(max-width:620px){body{font-size:15px}.topbar{align-items:flex-start}.topbar nav{max-width:100%;overflow-x:auto}.top-actions{margin-left:auto}.layout{gap:14px}.workbench{padding:18px}.sql-editor,.theory-editor{min-height:160px}.exercise-list{grid-template-columns:1fr;max-height:300px}}
 .work-actions{position:static;z-index:auto;backdrop-filter:none}
+
+/* Autocompletamento dell'editor SQL */
+.sql-suggest{position:fixed;z-index:30;width:270px;max-width:calc(100vw - 16px);max-height:210px;overflow-y:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:4px}
+.sql-suggest[hidden]{display:none}
+.sql-suggest-item{display:flex;justify-content:space-between;gap:12px;padding:5px 8px;border-radius:5px;cursor:pointer;font:13px 'DM Mono',monospace}
+.sql-suggest-item small{color:var(--muted);font-size:10px;white-space:nowrap}
+.sql-suggest-item.active,.sql-suggest-item:hover{background:var(--soft)}

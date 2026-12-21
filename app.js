@@ -52,9 +52,72 @@ function renderWork(item,target,section){
   editor.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();root.querySelector('.run-query')?.click()}});
   root.querySelector('.get-hint').onclick=async()=>{try{const d=await api('/api/hint',{id:item.id});setProgress(d.progress);feedback(fb,`Indizio ${d.index}/${d.total}: ${d.hint}`,'success')}catch(e){feedback(fb,e.message,'error')}};
   root.querySelector('.show-solution').onclick=async()=>{try{const d=await api('/api/solution',{id:item.id});$('#solution-sql').textContent=d.sql||'Per questa traccia non c’è un’unica risposta SQL.';$('#solution-explanation').textContent=d.explanation||'';$('#solution-dialog').showModal()}catch(e){feedback(fb,e.message,'error')}};
-  if(isSQL){root.querySelector('.run-query').onclick=()=>runQuery(item,editor.value,root);root.querySelector('.check-query').onclick=()=>checkQuery(item,editor.value,section,root)}
+  if(isSQL){attachAutocomplete(editor,item.database);root.querySelector('.run-query').onclick=()=>runQuery(item,editor.value,root);root.querySelector('.check-query').onclick=()=>checkQuery(item,editor.value,section,root)}
   else root.querySelector('.mark-theory').onclick=async()=>{if(editor.value.trim().length<15){feedback(fb,'Aggiungi qualche passaggio del tuo ragionamento prima di registrare l’autovalutazione.','error');return}try{const d=await api('/api/mark-theory',{id:item.id});setProgress(d.progress);feedback(fb,d.message+(d.awarded?' Hai guadagnato 1 indizio.':''),'success')}catch(e){feedback(fb,e.message,'error')}};
   if(item.database){activeDB=item.database;if(target==='exercise-work')$('#db-select').value=item.database;}
+}
+// Autocompletamento dell'editor SQL: parole chiave, tabelle e colonne del database.
+const SQL_WORDS=['SELECT','DISTINCT','FROM','WHERE','JOIN','LEFT JOIN','INNER JOIN','ON','AS','AND','OR','NOT','IN','EXISTS','NOT EXISTS','BETWEEN','LIKE','IS NULL','IS NOT NULL','GROUP BY','HAVING','ORDER BY','ASC','DESC','LIMIT','UNION','UNION ALL','INTERSECT','EXCEPT','WITH','CASE','WHEN','THEN','ELSE','END','COUNT','SUM','AVG','MIN','MAX','YEAR','ROUND','COALESCE'];
+function caretPosition(editor){
+  const style=getComputedStyle(editor),mirror=document.createElement('div'),mark=document.createElement('span'),box=editor.getBoundingClientRect();
+  ['boxSizing','width','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','borderStyle','fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','textTransform','textIndent','tabSize','wordSpacing'].forEach(p=>mirror.style[p]=style[p]);
+  Object.assign(mirror.style,{position:'absolute',visibility:'hidden',whiteSpace:'pre-wrap',overflowWrap:'break-word',top:'0',left:'0'});
+  mirror.textContent=editor.value.slice(0,editor.selectionStart);mark.textContent='\u200b';mirror.appendChild(mark);document.body.appendChild(mirror);
+  const pos={left:box.left+mark.offsetLeft-editor.scrollLeft,top:box.top+mark.offsetTop-editor.scrollTop,height:mark.offsetHeight};mirror.remove();return pos;
+}
+function attachAutocomplete(editor,database){
+  document.querySelectorAll('.sql-suggest').forEach(x=>x.remove());
+  const list=document.createElement('div');list.className='sql-suggest';list.setAttribute('role','listbox');list.hidden=true;document.body.appendChild(list);
+  let tables=[],items=[],index=0,start=0;
+  api('/api/db-info?name='+encodeURIComponent(database||activeDB)).then(d=>tables=d.tables).catch(()=>{});
+  const close=()=>{list.hidden=true;items=[]};
+  const draw=()=>{list.innerHTML=items.map((s,i)=>`<div class="sql-suggest-item${i===index?' active':''}" role="option" aria-selected="${i===index}" data-i="${i}"><span>${esc(s.text)}</span><small>${esc(s.kind)}</small></div>`).join('');list.querySelector('.active')?.scrollIntoView({block:'nearest'})};
+  const accept=i=>{const s=items[i];if(!s)return;editor.focus();editor.setSelectionRange(start,editor.selectionStart);if(!document.execCommand('insertText',false,s.text))editor.setRangeText(s.text,start,editor.selectionEnd,'end');close()};
+  const update=(forced=false)=>{
+    const before=editor.value.slice(0,editor.selectionStart);
+    // Niente suggerimenti dentro stringhe e commenti.
+    const code=before.replace(/'[^']*'|--[^\n]*|\/\*[\s\S]*?\*\//g,' ');
+    if(/'|--|\/\*/.test(code))return close();
+    const word=before.match(/[A-Za-zÀ-ÿ_][\wÀ-ÿ]*$/)?.[0]||'',head=before.slice(0,before.length-word.length);
+    const owner=head.match(/([A-Za-z_]\w*)\.$/)?.[1]?.toLowerCase(),afterFrom=/\b(from|join)\s+$/i.test(head);
+    if(!word&&!owner&&!afterFrom&&!forced)return close();
+    const column=(c,t)=>({text:c.name,kind:'colonna · '+t.name}),tableItems=tables.map(t=>({text:t.name,kind:'tabella'}));
+    let pool;
+    if(owner){
+      const table=tables.find(t=>t.name.toLowerCase()===owner)||tables.find(t=>new RegExp('\\b'+t.name+'\\s+(as\\s+)?'+owner+'\\b','i').test(editor.value));
+      pool=table?table.columns.map(c=>column(c,table)):[];
+    }else if(afterFrom)pool=tableItems;
+    else{
+      // Prima le colonne delle tabelle già citate nella query.
+      const used=t=>new RegExp('\\b'+t.name+'\\b','i').test(editor.value);
+      pool=[...tables.filter(used).flatMap(t=>t.columns.map(c=>column(c,t))),...SQL_WORDS.map(w=>({text:w,kind:'SQL'})),...tableItems,...tables.filter(t=>!used(t)).flatMap(t=>t.columns.map(c=>column(c,t)))];
+    }
+    const typed=word.toLowerCase(),seen=new Set();
+    items=pool.filter(s=>{const key=s.text.toLowerCase();if(!key.startsWith(typed)||seen.has(key))return false;seen.add(key);return true});
+    // Se la parola è già completa, Invio deve andare a capo normalmente.
+    if(!items.length||(!forced&&typed&&seen.has(typed)))return close();
+    start=editor.selectionStart-word.length;index=0;list.hidden=false;draw();
+    const pos=caretPosition(editor);
+    list.style.left=Math.max(8,Math.min(pos.left,innerWidth-list.offsetWidth-8))+'px';
+    const below=pos.top+pos.height+4;
+    list.style.top=(below+list.offsetHeight>innerHeight?pos.top-list.offsetHeight-4:below)+'px';
+  };
+  editor.addEventListener('input',()=>update());
+  editor.addEventListener('click',close);
+  editor.addEventListener('blur',close);
+  editor.addEventListener('scroll',close);
+  addEventListener('scroll',e=>{if(e.target!==list)close()},{capture:true,passive:true});
+  editor.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.code==='Space'){e.preventDefault();update(true);return}
+    if(list.hidden)return;
+    if(e.ctrlKey||e.metaKey||e.altKey){close();return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();index=(index+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;draw()}
+    else if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey)){e.preventDefault();accept(index)}
+    else if(e.key==='Escape'){e.preventDefault();close()}
+    else if(['ArrowLeft','ArrowRight','Home','End','Tab'].includes(e.key))close();
+  });
+  list.addEventListener('mousedown',e=>e.preventDefault());
+  list.addEventListener('click',e=>{const row=e.target.closest('[data-i]');if(row)accept(Number(row.dataset.i))});
 }
 // Converte il risultato SQL in tabella HTML, escapando i valori mostrati.
 function resultTable(data){if(!data.columns.length)return '<p class="muted">La query non ha prodotto colonne.</p>';return `<div class="table-wrap"><table><thead><tr>${data.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${data.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v===null?'NULL':v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${data.truncated?'<p class="muted">Visualizzate solo le prime 500 righe.</p>':''}`}
