@@ -51,3 +51,12 @@ main{max-width:1320px;padding-inline:clamp(20px,3vw,42px)}
 .key-tag{display:inline-block;padding:0 4px;border-radius:4px;font:700 10px/1.6 'DM Mono',monospace;color:#fff;vertical-align:middle}
 .key-pk{background:#b45309}
 .key-fk{background:#0f766e}
+
+/* Schema dell'esercizio rappresentato come tabelle */
+.schema-tables{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:12px 0}
+.schema-table{flex:1 1 210px;max-width:300px;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--paper);color:var(--ink);font:12px 'DM Mono',monospace}
+.schema-table caption{padding:7px 10px;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0;font-weight:700;font-size:13px;text-align:left}
+.schema-table{border-top-left-radius:0;border-top-right-radius:0}
+.schema-table td{padding:5px 10px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+.schema-table td:nth-child(2){color:var(--muted);font-size:10px}
+.schema-table td:last-child{text-align:right}

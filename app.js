@@ -52,7 +52,7 @@ function renderWork(item,target,section){
   editor.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();root.querySelector('.run-query')?.click()}});
   root.querySelector('.get-hint').onclick=async()=>{try{const d=await api('/api/hint',{id:item.id});setProgress(d.progress);feedback(fb,`Indizio ${d.index}/${d.total}: ${d.hint}`,'success')}catch(e){feedback(fb,e.message,'error')}};
   root.querySelector('.show-solution').onclick=async()=>{try{const d=await api('/api/solution',{id:item.id});$('#solution-sql').textContent=d.sql||'Per questa traccia non c’è un’unica risposta SQL.';$('#solution-explanation').textContent=d.explanation||'';$('#solution-dialog').showModal()}catch(e){feedback(fb,e.message,'error')}};
-  if(isSQL){const schemaBox=root.querySelector('.schema-box');if(schemaBox&&item.database)markSchemaKeys(schemaBox,item.database);attachAutocomplete(editor,item.database);root.querySelector('.run-query').onclick=()=>runQuery(item,editor.value,root);root.querySelector('.check-query').onclick=()=>checkQuery(item,editor.value,section,root)}
+  if(isSQL){const schemaBox=root.querySelector('.schema-box');if(schemaBox&&item.database)showSchemaTables(schemaBox,item.schema,item.database);attachAutocomplete(editor,item.database);root.querySelector('.run-query').onclick=()=>runQuery(item,editor.value,root);root.querySelector('.check-query').onclick=()=>checkQuery(item,editor.value,section,root)}
   else root.querySelector('.mark-theory').onclick=async()=>{if(editor.value.trim().length<15){feedback(fb,'Aggiungi qualche passaggio del tuo ragionamento prima di registrare l’autovalutazione.','error');return}try{const d=await api('/api/mark-theory',{id:item.id});setProgress(d.progress);feedback(fb,d.message+(d.awarded?' Hai guadagnato 1 indizio.':''),'success')}catch(e){feedback(fb,e.message,'error')}};
   if(item.database){activeDB=item.database;if(target==='exercise-work')$('#db-select').value=item.database;}
 }
@@ -121,8 +121,13 @@ function attachAutocomplete(editor,database){
 }
 // Etichette per chiave primaria (PK) e chiave esterna (FK) di una colonna.
 function keyTags(table,name){const col=table.columns.find(c=>c.name.toLowerCase()===name.toLowerCase());if(!col)return '';const fk=(table.foreignKeys||[]).some(f=>f.toLowerCase()===col.name.toLowerCase());return (col.pk?' <b class="key-tag key-pk">PK</b>':'')+(fk?' <b class="key-tag key-fk">FK</b>':'')}
-// Aggiunge le etichette allo schema mostrato sopra l'editor, del tipo Tabella(colonna, ...).
-async function markSchemaKeys(box,database){try{const d=await api('/api/db-info?name='+encodeURIComponent(database));box.innerHTML=box.innerHTML.replace(/(\w+)\(([^)]*)\)/g,(all,name,cols)=>{const t=d.tables.find(x=>x.name.toLowerCase()===name.toLowerCase());return t?`${name}(${cols.split(',').map(c=>c.trim()).map(c=>c+keyTags(t,c)).join(', ')})`:all})}catch{}}
+// Mostra lo schema sopra l'editor come tabelle separate, una per relazione.
+async function showSchemaTables(box,schema,database){try{const d=await api('/api/db-info?name='+encodeURIComponent(database));
+  const parts=schema.split('·').map(part=>{const m=part.trim().match(/^(\w+)\s*(?:\(([^)]*)\))?$/),table=m&&d.tables.find(t=>t.name.toLowerCase()===m[1].toLowerCase());return table?{table,columns:m[2]?m[2].split(',').map(c=>c.trim()):table.columns.map(c=>c.name)}:null});
+  // Se qualche parte non è una tabella del database, resta il testo originale.
+  if(parts.some(p=>!p))return;
+  box.className='schema-tables';
+  box.innerHTML=parts.map(({table,columns})=>`<table class="schema-table"><caption>${esc(table.name)}</caption><tbody>${columns.map(name=>{const col=table.columns.find(c=>c.name.toLowerCase()===name.toLowerCase());return `<tr><td>${esc(name)}</td><td>${esc(col?.type||'')}</td><td>${keyTags(table,name)}</td></tr>`}).join('')}</tbody></table>`).join('')}catch{}}
 // Converte il risultato SQL in tabella HTML, escapando i valori mostrati.
 function resultTable(data){if(!data.columns.length)return '<p class="muted">La query non ha prodotto colonne.</p>';return `<div class="table-wrap"><table><thead><tr>${data.columns.map(c=>`<th>${esc(c)}${data.table?keyTags(data.table,c):''}</th>`).join('')}</tr></thead><tbody>${data.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v===null?'NULL':v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${data.truncated?'<p class="muted">Visualizzate solo le prime 500 righe.</p>':''}`}
 // Esegue la query nel database attivo e aggiorna tabella, conteggio e messaggio.
