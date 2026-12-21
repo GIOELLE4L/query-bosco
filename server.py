@@ -324,7 +324,8 @@ class Handler(BaseHTTPRequestHandler):
             for table in names:
                 cols = [dict(r) for r in con.execute(f'PRAGMA table_info("{table}")')]
                 sample = [dict(r) for r in con.execute(f'SELECT * FROM "{table}" LIMIT 5')]
-                tables.append({"name":table,"columns":cols,"sample":sample})
+                fks = [r["from"] for r in con.execute(f'PRAGMA foreign_key_list("{table}")')]
+                tables.append({"name":table,"columns":cols,"foreignKeys":fks,"sample":sample})
             return {"name":name,"tables":tables}
         finally: con.close()
     def do_POST(self):

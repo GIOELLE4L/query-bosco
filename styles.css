@@ -46,3 +46,8 @@ main{max-width:1320px;padding-inline:clamp(20px,3vw,42px)}
 .sql-suggest-item{display:flex;justify-content:space-between;gap:12px;padding:5px 8px;border-radius:5px;cursor:pointer;font:13px 'DM Mono',monospace}
 .sql-suggest-item small{color:var(--muted);font-size:10px;white-space:nowrap}
 .sql-suggest-item.active,.sql-suggest-item:hover{background:var(--soft)}
+
+/* Etichette delle chiavi primarie (PK) ed esterne (FK) */
+.key-tag{display:inline-block;padding:0 4px;border-radius:4px;font:700 10px/1.6 'DM Mono',monospace;color:#fff;vertical-align:middle}
+.key-pk{background:#b45309}
+.key-fk{background:#0f766e}
