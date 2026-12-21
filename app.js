@@ -21,7 +21,7 @@ let catalog={categories:[],exercises:[],puzzles:[],databases:[]}, progress={hint
 let selectedCategory='sql', selectedExercise=null, selectedPuzzle=null, activeDB='film', toastTimer, exerciseFilter='';
 const selectedTopics=new Set();
 const showToast = msg => {const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800)};
-const feedback = (el,msg,kind='')=>{el.textContent=msg;el.className='feedback '+kind};
+const feedback = (el,msg,kind='')=>{el.textContent=msg;el.classList.add('feedback');el.classList.remove('success','error');if(kind)el.classList.add(kind)};
 // Aggiorna i contatori e la barra di avanzamento condivisi tra esercizi e rompicapi.
 function setProgress(p){progress=p;$('#hint-count').textContent=p.hints??0;$('#solved-count').textContent=p.solvedExercises?.length||0;$('#puzzle-count').textContent=p.solvedPuzzles?.length||0;let done=(p.solvedExercises?.length||0),total=catalog.exercises.length;$('#progress-label').textContent=`${done} di ${total} completati`;$('#progress-bar').style.width=`${total?Math.min(done/total*100,100):0}%`}
 function switchSection(name){if(name==='progress'){showToast(`Hai ${progress.hints||0} indizi · ${progress.solvedExercises?.length||0} esercizi · ${progress.solvedPuzzles?.length||0} rompicapi`);return}document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===`section-${name}`));document.querySelectorAll('.nav-link').forEach(x=>x.classList.toggle('active',x.dataset.section===name));window.scrollTo({top:0,behavior:'smooth'})}
