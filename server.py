@@ -267,6 +267,11 @@ def run_sql(name, sql):
 def compare_results(a, b, ordered=False):
     if len(a["columns"]) != len(b["columns"]):
         return False
+    # Stesse colonne in un ordine diverso: si riallineano prima di confrontare le righe.
+    names_a, names_b = [c.lower() for c in a["columns"]], [c.lower() for c in b["columns"]]
+    if names_a != names_b and len(set(names_a)) == len(names_a) and sorted(names_a) == sorted(names_b):
+        order = [names_a.index(c) for c in names_b]
+        a = {**a, "rows": [[row[i] for i in order] for row in a["rows"]]}
     def norm(row):
         return tuple(("null",) if x is None else ("num", float(x)) if isinstance(x, (int,float)) else (type(x).__name__, str(x)) for x in row)
     ar, br = [norm(r) for r in a["rows"]], [norm(r) for r in b["rows"]]
@@ -281,7 +286,13 @@ def ai_judge(task):
               "Nel dubbio, non accettarla. Rispondi solo con JSON: "
               '{"correct": true oppure false, "reason": "una o due frasi in italiano, senza rivelare la soluzione se è sbagliata"}')
     failures = []
-    for model in available_ai_models()[:4]:
+    # Prima i modelli Gemini "flash" più recenti: l'ordine alfabetico proverebbe per primi i più vecchi.
+    def priority(model):
+        name = model.lower()
+        version = re.search(r"gemini-(\d+(?:\.\d+)?)", name)
+        return (bool(version), "flash" in name, "lite" not in name and "preview" not in name,
+                float(version.group(1)) if version else 0)
+    for model in sorted(available_ai_models(), key=priority, reverse=True)[:8]:
         try:
             result = ai_request(AI_SETTINGS["base_url"] + "/chat/completions", {"model": model, "temperature": 0,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": task}]})
@@ -292,7 +303,7 @@ def ai_judge(task):
             failures.append(model)
         except Exception as e:
             failures.append(f"{model}: {str(e)[:120]}")
-    raise RuntimeError("Nessun modello ha dato una valutazione. " + "; ".join(failures))
+    raise RuntimeError("; ".join(failures[:2]) or "nessun modello disponibile")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -433,10 +444,13 @@ class Handler(BaseHTTPRequestHandler):
                 # Con un numero di righe diverso la query non viene mai promossa.
                 ok = by_ai = verdict and len(actual["rows"]) == len(expected["rows"])
                 if ok or not verdict: note = " Controllo IA: " + reason
-            except Exception:
-                note = " (Controllo IA non disponibile in questo momento.)"
+            except Exception as e:
+                note = f" (Controllo IA non riuscito: {str(e)[:300]})"
         awarded = False; progress = self.progress()
-        if ok: awarded,progress = self.award(item,"puzzle" if d.get("section")=="puzzles" else "exercise")
+        if ok:
+            awarded,progress = self.award(item,"puzzle" if d.get("section")=="puzzles" else "exercise")
+            # Conserva la query con cui l'esercizio è stato risolto.
+            progress.setdefault("solutions",{})[item["id"]] = d.get("sql"); save_json(PROGRESS,progress)
         message = "Risultato corretto." if ok else "Il risultato non coincide ancora. Controlla join, filtri, gruppi e duplicati."
         if by_ai: message = "Accettata dal controllo IA."
         if awarded: message = message.rstrip(".") + ": indizi aggiunti alla tua riserva!"
