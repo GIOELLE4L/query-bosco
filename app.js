@@ -1,10 +1,20 @@
 // Interfaccia SQL Practice: collega gli eventi UI agli endpoint locali e mostra i risultati.
 const $ = s => document.querySelector(s);
 const api = async (path, body) => {
-  const res = await fetch(path, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {});
-  const data = await res.json().catch(()=>({error:'Risposta non valida dal server.'}));
-  if (!res.ok) throw new Error(data.error || 'Richiesta non riuscita.');
-  return data;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const options = body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {};
+    const res = await fetch(path, {...options,signal:controller.signal});
+    const data = await res.json().catch(()=>({error:'Risposta non valida dal server.'}));
+    if (!res.ok) throw new Error(data.error || 'Richiesta non riuscita.');
+    return data;
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('Il server non ha risposto entro 15 secondi. Controlla che SQL Practice sia ancora in esecuzione e riprova.');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let catalog={categories:[],exercises:[],puzzles:[],databases:[]}, progress={hints:0,solvedExercises:[],solvedPuzzles:[]};
@@ -51,7 +61,7 @@ function resultTable(data){if(!data.columns.length)return '<p class="muted">La q
 // Esegue la query nel database attivo e aggiorna tabella, conteggio e messaggio.
 async function runQuery(item,sql,root){const out=root.querySelector('.query-result'),fb=root.querySelector('.work-feedback'),count=root.querySelector('.row-count');if(!sql.trim()){feedback(fb,'Scrivi prima una query SQL.','error');return}feedback(fb,'Esecuzione…');try{let db=item.database||activeDB;let d=await api('/api/query',{database:db,sql});out.innerHTML=resultTable(d);count.textContent=`${d.rows.length}${d.truncated?'+':''} righe`;feedback(fb,'Query eseguita in ambiente di sola lettura.','success')}catch(e){out.innerHTML='';count.textContent='';feedback(fb,e.message,'error')}}
 // Confronta la query con la soluzione e aggiorna la ricompensa di avanzamento.
-async function checkQuery(item,sql,section,root){const fb=root.querySelector('.work-feedback');if(!sql.trim()){feedback(fb,'Scrivi prima una query SQL.','error');return}feedback(fb,'Confronto dei risultati…');try{let d=await api('/api/check',{id:item.id,database:item.database||activeDB,sql,section});setProgress(d.progress);feedback(fb,d.message,d.correct?'success':'error')}catch(e){feedback(fb,e.message,'error')}}
+async function checkQuery(item,sql,section,root){const fb=root.querySelector('.work-feedback');if(!sql.trim()){const message='Scrivi prima una query SQL.';feedback(fb,message,'error');showToast(message);return}feedback(fb,'Confronto dei risultati…');try{let d=await api('/api/check',{id:item.id,database:item.database||activeDB,sql,section});setProgress(d.progress);feedback(fb,d.message,d.correct?'success':'error');showToast(d.message);fb.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){feedback(fb,e.message,'error');showToast('Verifica non riuscita: '+e.message);fb.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 // Carica catalogo e database, poi aggiorna i selettori e le liste dell’interfaccia.
 async function reloadDatabases(){catalog=await api('/api/catalog');const opts=catalog.databases.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');['#db-select','#table-db-select','#ai-database'].forEach(s=>$(s).innerHTML=opts);if(!catalog.databases.includes(activeDB))activeDB=catalog.databases[0]||'';$('#db-select').value=activeDB;$('#table-db-select').value=activeDB;$('#ai-database').value=activeDB;refreshTableSelect();await loadDBInfo(activeDB);categoryRender();exerciseChoices();puzzleChoices()}
 async function loadDBInfo(name){if(!name)return;try{const d=await api('/api/db-info?name='+encodeURIComponent(name));$('#db-details').innerHTML=d.tables.map(t=>`<details class="table-card"><summary>${esc(t.name)} <span class="muted">· ${t.columns.length} colonne</span></summary><div class="schema-box">${t.columns.map(c=>`${esc(c.name)} ${esc(c.type)}${c.pk?' · PK':''}${c.notnull?' · NOT NULL':''}`).join(' · ')}</div>${t.sample.length?resultTable({columns:t.columns.map(c=>c.name),rows:t.sample.map(r=>t.columns.map(c=>r[c.name]))}):'<p class="muted" style="padding:8px 12px">Tabella vuota</p>'}</details>`).join('')||'<p class="muted">Nessuna tabella: creane una qui accanto.</p>'}catch(e){$('#db-details').textContent=e.message}}

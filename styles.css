@@ -13,3 +13,29 @@
 .work-head{align-items:flex-start}.work-head>.tag{align-self:flex-start;flex:0 0 auto;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.work-head>div{min-width:0}.work-actions{flex-wrap:wrap}
 @media(max-width:760px){.work-actions{position:static}.work-head>.tag{max-width:100px}}
 .model-status-card{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:18px 0 12px}.model-status-card b{font-size:12px}.model-status-card p{font-size:11px;line-height:1.55;margin:5px 0 0}.status-pulse{flex:0 0 9px;width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 15%,transparent)}
+
+/* Scala di lettura più comoda: testo e controlli restano leggibili senza ingrandire il browser. */
+body{font-size:16px;line-height:1.6}
+main{max-width:1320px;padding-inline:clamp(20px,3vw,42px)}
+.topbar{min-height:78px;height:auto;padding:10px clamp(20px,3vw,42px);gap:18px}
+.nav-link{padding:11px 16px;font-size:14px}
+.layout{grid-template-columns:250px minmax(0,1fr);gap:28px}
+.sidebar{padding:20px}
+.category-button{font-size:14px;padding:11px}
+.section-heading{margin-bottom:28px}
+.workbench{padding:clamp(22px,2.4vw,32px)}
+.work-prompt{font-size:16px;line-height:1.7}
+.schema-box{font-size:13px;line-height:1.65;padding:14px 16px}
+.sql-editor,.theory-editor{font-size:14px;line-height:1.75;min-height:180px;padding:17px}
+.theory-editor{min-height:150px}
+.button{font-size:14px;padding:11px 15px}
+.work-actions .button{min-height:42px}
+.exercise-list{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-height:340px;gap:10px}
+.exercise-choice{min-height:68px;padding:11px 12px}
+.choice-info strong{font-size:12px;line-height:1.45}
+.choice-info small{font-size:10px}
+.feedback{font-size:14px;line-height:1.55}
+.table-wrap{max-height:380px}
+@media(max-width:900px){.topbar{flex-wrap:wrap}.layout{grid-template-columns:1fr;gap:18px}.sidebar{position:static}.category-list{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px}.category-button{width:auto;white-space:nowrap;flex:0 0 auto}.tip-card{display:none}}
+@media(max-width:620px){body{font-size:15px}.topbar{align-items:flex-start}.topbar nav{max-width:100%;overflow-x:auto}.top-actions{margin-left:auto}.layout{gap:14px}.workbench{padding:18px}.sql-editor,.theory-editor{min-height:160px}.exercise-list{grid-template-columns:1fr;max-height:300px}}
+.work-actions{position:static;z-index:auto;backdrop-filter:none}
