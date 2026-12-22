@@ -1,733 +1,1037 @@
 {
-  "categories": [
-    {
-      "id": "sql",
-      "name": "SQL",
-      "description": "Interrogazioni, join, aggregazioni e sottoquery."
-    },
-    {
-      "id": "algebra",
-      "name": "Algebra relazionale",
-      "description": "Traduci le richieste in operatori relazionali."
-    },
-    {
-      "id": "keys",
-      "name": "Dipendenze e chiavi",
-      "description": "Chiusure, superchiavi e chiavi candidate."
-    },
-    {
-      "id": "synthesis",
-      "name": "Copertura e sintesi 3NF",
-      "description": "Copertura canonica e decomposizione in terza forma normale."
-    },
-    {
-      "id": "normalization",
-      "name": "Forme normali",
-      "description": "Analisi e decomposizione in BCNF e 3NF."
-    },
-    {
-      "id": "plans",
-      "name": "Alberi e piani fisici",
-      "description": "Alberi logici e algoritmi di accesso e join."
-    },
-    {
-      "id": "design",
-      "name": "Progettazione",
-      "description": "Modellazione concettuale e traduzione relazionale."
-    },
-    {
-      "id": "transactions",
-      "name": "Transazioni e recovery",
-      "description": "ACID, concorrenza e ripristino dopo guasti."
-    }
-  ],
-  "exercises": [
-    {
-      "id": "film-by-genre",
-      "category": "sql",
-      "title": "Conteggio film per genere",
-      "source": "Eserciziario, SQL – Esercizi Film, p. 21",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni genere, mostra il codice, la descrizione e il numero di film prodotti. Includi solo i generi che hanno almeno un film.",
-      "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista)",
-      "solutionSQL": "SELECT g.CodiceGenere, g.Descrizione, COUNT(f.CodiceFilm) AS NumeroFilm\nFROM Generi AS g\nJOIN Film AS f ON f.Genere = g.CodiceGenere\nGROUP BY g.CodiceGenere, g.Descrizione;",
-      "solutionText": "Raggruppa i film per genere e conta i codici dei film. La join interna esclude i generi senza film.",
-      "hints": [
-        "Ti servono Generi e Film collegate dal codice del genere.",
-        "Il conteggio va calcolato per ogni gruppo di genere.",
-        "Usa JOIN, GROUP BY e COUNT sul codice del film."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-genre-after-2000",
-      "category": "sql",
-      "title": "Generi dopo il 2000",
-      "source": "Eserciziario, Esercizi Film, p. 22",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni genere, mostra il numero di film prodotti dopo il 2000 e la durata media. Considera solo i generi con durata media superiore a 120 minuti.",
-      "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista)",
-      "solutionSQL": "SELECT g.CodiceGenere, g.Descrizione, COUNT(*) AS NumeroFilm, AVG(f.Durata) AS DurataMedia\nFROM Generi AS g JOIN Film AS f ON f.Genere = g.CodiceGenere\nWHERE f.Anno > 2000\nGROUP BY g.CodiceGenere, g.Descrizione\nHAVING AVG(f.Durata) > 120;",
-      "solutionText": "Il filtro sull’anno si applica prima del raggruppamento; HAVING seleziona i gruppi la cui durata media supera 120 minuti.",
-      "hints": [
-        "Filtra i film prima di calcolare le statistiche per genere.",
-        "Ti servono GROUP BY e AVG oltre a COUNT.",
-        "La condizione sulla media va in HAVING, non in WHERE."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-french-80s",
-      "category": "sql",
-      "title": "Film francesi degli anni Ottanta",
-      "source": "Eserciziario, Esercizi Film, p. 25",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Elenca codice e titolo dei film degli anni Ottanta interpretati e diretti da persone francesi.",
-      "schema": "Registi(CodiceRegista, Nome, Cognome, Nazionalita) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore, Ruolo) · Attori(CodiceAttore, Nome, Cognome, Sesso, Nazionalita, AnnoNascita)",
-      "solutionSQL": "SELECT DISTINCT f.CodiceFilm, f.Titolo\nFROM Registi AS r\nJOIN Film AS f ON f.Regista = r.CodiceRegista\nJOIN Interpretazioni AS i ON i.Film = f.CodiceFilm\nJOIN Attori AS a ON a.CodiceAttore = i.Attore\nWHERE LOWER(r.Nazionalita) = 'francese'\n  AND LOWER(a.Nazionalita) = 'francese'\n  AND f.Anno >= 1980 AND f.Anno < 1990;",
-      "solutionText": "La query collega il regista e gli attori attraverso Film e Interpretazioni. DISTINCT evita duplicati se un film ha più attori francesi.",
-      "hints": [
-        "Il film deve essere collegato al suo regista e alle interpretazioni.",
-        "Le due nazionalità sono condizioni su tabelle diverse.",
-        "Per gli anni Ottanta usa un intervallo da 1980 incluso a 1990 escluso."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-comedy-men",
-      "category": "sql",
-      "title": "Attori uomini nei film comici",
-      "source": "Eserciziario, SQL – Esercizi Film, p. 23",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Elenca codice, cognome e nome degli attori uomini che hanno interpretato almeno un film di genere comico. Ogni attore deve comparire una sola volta.",
-      "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Genere) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Cognome, Nome, Sesso)",
-      "solutionSQL": "SELECT DISTINCT a.CodiceAttore, a.Cognome, a.Nome\nFROM Generi AS g\nJOIN Film AS f ON f.Genere = g.CodiceGenere\nJOIN Interpretazioni AS i ON i.Film = f.CodiceFilm\nJOIN Attori AS a ON a.CodiceAttore = i.Attore\nWHERE LOWER(g.Descrizione) = 'commedia' AND LOWER(a.Sesso) = 'm';",
-      "solutionText": "Collega genere, film, interpretazioni e attori; filtra per genere comico e sesso maschile. DISTINCT evita duplicati.",
-      "hints": [
-        "Parti da Generi e raggiungi Attori passando da Film e Interpretazioni.",
-        "Le due condizioni di filtro riguardano Descrizione e Sesso.",
-        "Poiché un attore può recitare in più film comici, ti serve DISTINCT."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-thriller-australian",
-      "category": "sql",
-      "title": "Attori in coppia con un australiano",
-      "source": "Eserciziario, SQL – Esercizi Film, p. 24",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Elenca gli attori che hanno recitato in un film thriller insieme a un altro attore australiano. Non includere l’attore australiano quando è la stessa persona dell’attore cercato.",
-      "schema": "Film(CodiceFilm, Genere) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Cognome, Nome, Nazionalita)",
-      "solutionSQL": "SELECT DISTINCT a1.CodiceAttore, a1.Cognome, a1.Nome\nFROM Film AS f\nJOIN Generi AS g ON g.CodiceGenere = f.Genere\nJOIN Interpretazioni AS i1 ON i1.Film = f.CodiceFilm\nJOIN Interpretazioni AS i2 ON i2.Film = f.CodiceFilm\nJOIN Attori AS a1 ON a1.CodiceAttore = i1.Attore\nJOIN Attori AS a2 ON a2.CodiceAttore = i2.Attore\nWHERE LOWER(g.Descrizione) = 'thriller'\n  AND LOWER(a2.Nazionalita) = 'australiana'\n  AND a1.CodiceAttore <> a2.CodiceAttore;",
-      "solutionText": "Usa due copie di Interpretazioni e Attori: una per l’attore restituito e una per il partner australiano. Entrambe le interpretazioni devono riferirsi allo stesso film.",
-      "hints": [
-        "Il partner e l’attore cercato sono due ruoli diversi: crea due alias.",
-        "Le due interpretazioni devono condividere il codice del film.",
-        "Aggiungi il filtro thriller, il filtro sulla nazionalità e una disuguaglianza tra i codici attore."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-directors-zero",
-      "category": "sql",
-      "title": "Film diretti dopo il 1990, anche zero",
-      "source": "Eserciziario, SQL – Esercizi Film, p. 27",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni regista mostra codice, nome, cognome e numero dei film diretti dopo il 1990. Includi anche i registi che non ne hanno diretti.",
-      "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Anno, Regista)",
-      "solutionSQL": "SELECT r.CodiceRegista, r.Nome, r.Cognome, COUNT(f.CodiceFilm) AS NumeroFilm\nFROM Registi AS r\nLEFT JOIN Film AS f ON f.Regista = r.CodiceRegista AND f.Anno > 1990\nGROUP BY r.CodiceRegista, r.Nome, r.Cognome;",
-      "solutionText": "La LEFT JOIN conserva tutti i registi. Il filtro sull’anno è nella condizione ON, così i registi senza film recenti restano nel risultato e COUNT del codice film restituisce zero.",
-      "hints": [
-        "Una INNER JOIN perderebbe i registi senza film recenti.",
-        "Usa una LEFT JOIN e conta una colonna del lato Film, non COUNT(*).",
-        "Metti il filtro sull’anno nella condizione ON della LEFT JOIN."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-mute-decades",
-      "category": "sql",
-      "title": "Attori nei film muti di entrambi i decenni",
-      "source": "Eserciziario, SQL – Esercizi Film, p. 26",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Trova gli attori che hanno recitato in almeno un film muto negli anni Sessanta e in almeno un film muto negli anni Settanta.",
-      "schema": "Attori · Interpretazioni(Film, Attore) · Film(CodiceFilm, Anno, Genere) · Generi(CodiceGenere, Descrizione)",
-      "solutionSQL": "SELECT a.CodiceAttore, a.Cognome, a.Nome\nFROM Attori AS a\nJOIN Interpretazioni AS i ON i.Attore = a.CodiceAttore\nJOIN Film AS f ON f.CodiceFilm = i.Film\nJOIN Generi AS g ON g.CodiceGenere = f.Genere\nWHERE LOWER(g.Descrizione) = 'muto' AND f.Anno >= 1960 AND f.Anno < 1970\nINTERSECT\nSELECT a.CodiceAttore, a.Cognome, a.Nome\nFROM Attori AS a\nJOIN Interpretazioni AS i ON i.Attore = a.CodiceAttore\nJOIN Film AS f ON f.CodiceFilm = i.Film\nJOIN Generi AS g ON g.CodiceGenere = f.Genere\nWHERE LOWER(g.Descrizione) = 'muto' AND f.Anno >= 1970 AND f.Anno < 1980;",
-      "solutionText": "Costruisci l’insieme degli attori del primo decennio e quello del secondo, poi interseca i risultati.",
-      "hints": [
-        "La condizione richiede due insiemi di risultati, uno per ciascun decennio.",
-        "Puoi usare INTERSECT tra due SELECT con le stesse colonne.",
-        "Usa gli intervalli [1960,1970) e [1970,1980)."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "film-sale-revenue",
-      "category": "sql",
-      "title": "Incasso per città",
-      "source": "Eserciziario, interrogazioni Film e sale, p. 52",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni città, calcola l’incasso complessivo delle proiezioni. Mostra anche le città senza proiezioni con incasso zero.",
-      "schema": "Sale(CodiceSala, Citta, Posti) · Proiezioni(CodiceProiezione, Sala, Incasso)",
-      "solutionSQL": "SELECT s.Citta, COALESCE(SUM(p.Incasso), 0) AS IncassoTotale\nFROM Sale AS s\nLEFT JOIN Proiezioni AS p ON p.Sala = s.CodiceSala\nGROUP BY s.Citta;",
-      "solutionText": "La LEFT JOIN mantiene le sale senza proiezioni; COALESCE trasforma la somma NULL in zero.",
-      "hints": [
-        "Per non perdere le città senza proiezioni, parti da Sale.",
-        "Usa LEFT JOIN e raggruppa per città.",
-        "SUM può restituire NULL per un gruppo senza proiezioni: usa COALESCE."
-      ],
-      "reward": 1,
-      "ordered": false
-    },
-    {
-      "id": "book-camilleri-count",
-      "category": "sql",
-      "title": "Libri di Camilleri prima del 2010",
-      "source": "Eserciziario, SQL – interrogazioni su Libro, p. 51",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Conta i libri scritti da Andrea Camilleri prima del 2010.",
-      "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
-      "solutionSQL": "SELECT COUNT(*) AS NumeroLibri\nFROM Libro\nWHERE NomeAutore = 'Andrea' AND CognomeAutore = 'Camilleri' AND Anno < 2010;",
-      "solutionText": "Filtra per nome, cognome e anno, poi conta le righe.",
-      "hints": [
-        "I tre vincoli si combinano con AND.",
-        "Il conteggio riguarda i libri che soddisfano tutti i filtri.",
-        "Usa COUNT(*) con Anno < 2010."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "book-many-authors",
-      "category": "sql",
-      "title": "Autori con più di otto libri",
-      "source": "Eserciziario, SQL – interrogazioni su Libro, p. 51",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Elenca nome e cognome degli autori che hanno scritto più di otto libri.",
-      "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
-      "solutionSQL": "SELECT NomeAutore, CognomeAutore\nFROM Libro\nGROUP BY NomeAutore, CognomeAutore\nHAVING COUNT(*) > 8;",
-      "solutionText": "Raggruppa per autore e applica il limite al numero di libri con HAVING.",
-      "hints": [
-        "Serve un gruppo per autore.",
-        "La condizione riguarda un aggregato, quindi va dopo GROUP BY.",
-        "Usa HAVING COUNT(*) > 8."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "algebra-comedy",
-      "category": "algebra",
-      "title": "Attori uomini nei film comici",
-      "source": "Eserciziario, esercizi SQL Film, p. 23",
-      "mode": "text",
-      "database": "film",
-      "prompt": "Scrivi l’espressione di algebra relazionale che restituisce codice, cognome e nome degli attori uomini che hanno recitato in un film comico. Ogni attore deve apparire una sola volta.",
-      "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Genere) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Cognome, Nome, Sesso)",
-      "solutionText": "π_{CodiceAttore,Cognome,Nome}(σ_{Descrizione='comico' ∧ Sesso='m'}(Generi ⋈ Film ⋈ Interpretazioni ⋈ Attori)). Nel modello standard, la proiezione elimina i duplicati.",
-      "hints": [
-        "Prima seleziona i film comici e gli attori uomini.",
-        "Per collegare genere e attore servono Film e Interpretazioni.",
-        "Infine proietta i tre attributi richiesti."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "fd-keys-book",
-      "category": "keys",
-      "title": "Chiavi candidate con chiusure",
-      "source": "Eserciziario, Normalizzazione 2026/27, esercizio 1, p. 54–56",
-      "mode": "text",
-      "database": "film",
-      "prompt": "Dato R(A,B,C,D,E,G) e F={AB→C, CG→B, D→E, BG→A}, trova tutte le chiavi candidate. Motiva il procedimento usando gli attributi che non compaiono a destra e le chiusure.",
-      "schema": "R(A,B,C,D,E,G) · F={AB→C, CG→B, D→E, BG→A}",
-      "solutionText": "Le chiavi candidate sono {D,B,G} e {D,C,G}. D e G non compaiono mai a destra e quindi devono essere in ogni chiave. E è derivato da D e non serve nella chiave.",
-      "hints": [
-        "Individua gli attributi che non compaiono mai a destra.",
-        "Calcola la chiusura dell’insieme obbligatorio e poi aggiungi gli attributi possibili.",
-        "Per la minimalità, controlla quali attributi possono essere tolti da ogni superchiave."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "synthesis-laundry",
-      "category": "synthesis",
-      "title": "Sintesi 3NF per gli ordini di lavanderia",
-      "source": "Eserciziario, Normalizzazione 2026/27, p. 61",
-      "mode": "text",
-      "database": "film",
-      "prompt": "Dato R(Ordine, Cliente, Servizio, Peso, Prezzo, Sconto, DataConsegna, Filiale, Citta) e F={Servizio,Peso→Prezzo; Cliente,Servizio→Sconto; Ordine→Cliente,Servizio,Peso,DataConsegna,Filiale; Filiale→Citta}, calcola una copertura canonica e applica l’algoritmo di sintesi in 3NF. Indica anche una chiave candidata.",
-      "schema": "R(Ordine, Cliente, Servizio, Peso, Prezzo, Sconto, DataConsegna, Filiale, Citta)",
-      "solutionText": "Una copertura canonica è data dai gruppi Servizio,Peso→Prezzo; Cliente,Servizio→Sconto; Ordine→Cliente,Servizio,Peso,DataConsegna,Filiale; Filiale→Citta. Una chiave è Ordine. La sintesi crea una relazione per ogni determinante distinto e conserva una relazione che contiene Ordine.",
-      "hints": [
-        "Scomponi i lati destri multipli e controlla attributi estranei e dipendenze ridondanti.",
-        "Raggruppa le dipendenze con lo stesso determinante prima di creare le relazioni.",
-        "Calcola Ordine+ per verificare se Ordine è chiave; controlla poi se una relazione la contiene."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "bcnf-recipe",
-      "category": "normalization",
-      "title": "Riconoscere le violazioni BCNF",
-      "source": "Eserciziario, Normalizzazione 2026/27, esercizio Ricetta, p. 60",
-      "mode": "text",
-      "database": "film",
-      "prompt": "Per R(Ricetta, Ingrediente, Quantita, Unita, Categoria, Chef, Difficolta) con F={Ricetta,Ingrediente→Quantita,Unita; Ricetta→Categoria,Difficolta; Chef,Categoria→Difficolta}, individua una chiave e verifica quali dipendenze violano la BCNF.",
-      "schema": "R(Ricetta, Ingrediente, Quantita, Unita, Categoria, Chef, Difficolta)",
-      "solutionText": "Ricetta,Ingrediente è una chiave: determina quantità e unità, categoria e difficoltà. Ricetta→Categoria,Difficolta viola BCNF se Ricetta non è superchiave; Chef,Categoria→Difficolta viola BCNF se Chef,Categoria non è superchiave. La dipendenza con determinante Ricetta,Ingrediente non viola BCNF.",
-      "hints": [
-        "Per trovare una chiave, calcola la chiusura di Ricetta,Ingrediente.",
-        "Per ogni dipendenza, chiediti se il determinante determina tutti gli attributi della relazione.",
-        "Confronta le chiusure di Ricetta e di Chef,Categoria con l’intero schema."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "plan-join-choice",
-      "category": "plans",
-      "title": "Scegliere un algoritmo di join",
-      "source": "Eserciziario, Operatori fisici e piani di accesso, p. 121–122",
-      "mode": "text",
-      "database": "film",
-      "prompt": "La relazione R è piccola; S è grande e possiede un indice sull’attributo di join. Quale algoritmo fisico di join sceglieresti? Descrivi brevemente il funzionamento e indica quando diventerebbe meno conveniente.",
-      "schema": "Confronta Nested Loops, Nested Loop a pagine, Nested Loop con indice e Sort-Merge.",
-      "solutionText": "Nested Loop con indice: si scorre R e, per ogni tupla, si usa l’indice di S per cercare le corrispondenze. È conveniente con una relazione esterna piccola e indice efficace; perde convenienza se R è grande o l’indice è poco selettivo.",
-      "hints": [
-        "L’indice è sulla relazione interna S.",
-        "Per ogni tupla esterna, chiediti se devi scandire tutta S o cercare direttamente le corrispondenze.",
-        "Confronta il numero di accessi all’indice con il costo di una scansione completa."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "design-bike-sharing",
-      "category": "design",
-      "title": "Individuare classi e associazioni nel bike sharing",
-      "source": "Eserciziario, Progettazione, esercizio Bike Sharing, p. 6",
-      "mode": "text",
-      "database": "film",
-      "prompt": "Dal testo del bike sharing individua le classi principali e descrivi due associazioni con le relative cardinalità: bici–spostamento e tessera–utente. Distingui gli spostamenti effettuati da utenti da quelli tecnici.",
-      "schema": "Per ogni classe indica identificatore e attributi principali; non serve disegnare qui il diagramma.",
-      "solutionText": "Classi centrali: Bicicletta, Posteggio (con sottotipo PosteggioTecnico), Spostamento, TesseraUtente, Utente; per gli spostamenti tecnici servono anche Furgoncino e Dipendente. Ogni spostamento riguarda una bici; una bici può comparire in molti spostamenti. Tessera e Utente sono in relazione molti-a-molti.",
-      "hints": [
-        "Un movimento deve essere rappresentato come fatto con data/ora e posteggi di partenza e arrivo.",
-        "La tessera può essere associata a più utenti e un utente può avere più tessere.",
-        "Gli spostamenti utente e tecnici hanno attributi e partecipanti diversi."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "transactions-acid",
-      "category": "transactions",
-      "title": "Proprietà ACID",
-      "source": "Eserciziario, transazioni e recovery, sezione 16",
-      "mode": "text",
-      "database": "film",
-      "prompt": "Descrivi in poche righe le proprietà ACID e spiega quale protegge da un guasto dopo il commit.",
-      "schema": "Rispondi con una definizione breve per ciascuna proprietà.",
-      "solutionText": "Atomicità: tutto o niente. Consistenza: i vincoli restano rispettati. Isolamento: esecuzioni concorrenti equivalgono a una serializzazione corretta. Durabilità: dopo il commit le modifiche persistono anche in caso di guasto.",
-      "hints": [
-        "Pensa a una transazione interrotta a metà.",
-        "Pensa a più transazioni che lavorano contemporaneamente.",
-        "La proprietà che mantiene le modifiche confermate è la durabilità."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "book-max-pages-all",
-      "category": "sql",
-      "title": "Libro più lungo",
-      "source": "Eserciziario, interrogazioni su Libro",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Trova il massimo numero di pagine tra i libri presenti nella tabella.",
-      "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
-      "solutionSQL": "SELECT MAX(Pagine) AS MassimoPagine FROM Libro;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": false
-    },
-    {
-      "id": "book-max-pages-camilleri",
-      "category": "sql",
-      "title": "Libro più lungo di Camilleri",
-      "source": "Eserciziario, interrogazioni su Libro",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Trova il massimo numero di pagine tra i libri di Andrea Camilleri.",
-      "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
-      "solutionSQL": "SELECT MAX(Pagine) AS MassimoPagine FROM Libro WHERE NomeAutore = 'Andrea' AND CognomeAutore = 'Camilleri';",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": false
-    },
-    {
-      "id": "book-max-pages-by-author",
-      "category": "sql",
-      "title": "Pagina massima per autore",
-      "source": "Eserciziario, interrogazioni su Libro",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Per ogni autore, mostra il massimo numero di pagine dei suoi libri.",
-      "schema": "Libro(CodiceLibro, Titolo, NomeAutore, CognomeAutore, Pagine)",
-      "solutionSQL": "SELECT NomeAutore, CognomeAutore, MAX(Pagine) AS MassimoPagine FROM Libro GROUP BY NomeAutore, CognomeAutore;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": false
-    },
-    {
-      "id": "book-order-camilleri",
-      "category": "sql",
-      "title": "Ordine dei libri di Camilleri",
-      "source": "Eserciziario, interrogazioni su Libro",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Elenca i libri di Camilleri ordinati per anno decrescente; a parità di anno, ordina alfabeticamente per titolo.",
-      "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
-      "solutionSQL": "SELECT Titolo, Anno FROM Libro WHERE NomeAutore = 'Andrea' AND CognomeAutore = 'Camilleri' ORDER BY Anno DESC, Titolo ASC;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "book-count-by-year",
-      "category": "sql",
-      "title": "Libri pubblicati ogni anno",
-      "source": "Eserciziario, interrogazioni su Libro",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Per ogni anno, conta quanti libri sono stati pubblicati.",
-      "schema": "Libro(CodiceLibro, ISBN, Titolo, Anno)",
-      "solutionSQL": "SELECT Anno, COUNT(*) AS NumeroLibri FROM Libro GROUP BY Anno ORDER BY Anno;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "book-count-author-year",
-      "category": "sql",
-      "title": "Libri per autore e anno",
-      "source": "Eserciziario, interrogazioni su Libro",
-      "mode": "sql",
-      "database": "libri",
-      "prompt": "Per ogni autore e per ogni anno, conta i libri pubblicati.",
-      "schema": "Libro(CodiceLibro, Titolo, NomeAutore, CognomeAutore, Anno)",
-      "solutionSQL": "SELECT NomeAutore, CognomeAutore, Anno, COUNT(*) AS NumeroLibri FROM Libro GROUP BY NomeAutore, CognomeAutore, Anno ORDER BY CognomeAutore, NomeAutore, Anno;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "film-pisa-large-halls",
-      "category": "sql",
-      "title": "Sale grandi a Pisa",
-      "source": "Eserciziario, esercizi Film e sale",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Conta le sale di Pisa con più di 60 posti.",
-      "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
-      "solutionSQL": "SELECT COUNT(*) AS NumeroSale FROM Sale WHERE Citta = 'Pisa' AND Posti > 60;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": false
-    },
-    {
-      "id": "film-pisa-total-seats",
-      "category": "sql",
-      "title": "Posti complessivi a Pisa",
-      "source": "Eserciziario, esercizi Film e sale",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Calcola il numero totale di posti disponibili nelle sale di Pisa.",
-      "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
-      "solutionSQL": "SELECT SUM(Posti) AS PostiTotali FROM Sale WHERE Citta = 'Pisa';",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": false
-    },
-    {
-      "id": "film-halls-by-city",
-      "category": "sql",
-      "title": "Numero di sale per città",
-      "source": "Eserciziario, esercizi Film e sale",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni città, mostra quante sale sono presenti.",
-      "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
-      "solutionSQL": "SELECT Citta, COUNT(*) AS NumeroSale FROM Sale GROUP BY Citta ORDER BY Citta;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "film-large-halls-by-city",
-      "category": "sql",
-      "title": "Sale con più di 60 posti per città",
-      "source": "Eserciziario, esercizi Film e sale",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni città, conta le sale che hanno più di 60 posti.",
-      "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
-      "solutionSQL": "SELECT Citta, COUNT(*) AS SaleGrandi FROM Sale WHERE Posti > 60 GROUP BY Citta ORDER BY Citta;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "film-revenue-by-director",
-      "category": "sql",
-      "title": "Incasso totale per regista",
-      "source": "Eserciziario, esercizi Film e proiezioni",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni regista, calcola l’incasso complessivo delle proiezioni dei suoi film.",
-      "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Regista) · Proiezioni(Film, Incasso)",
-      "solutionSQL": "SELECT r.CodiceRegista, r.Nome, r.Cognome, COALESCE(SUM(p.Incasso), 0) AS IncassoTotale\nFROM Registi AS r LEFT JOIN Film AS f ON f.Regista = r.CodiceRegista\nLEFT JOIN Proiezioni AS p ON p.Film = f.CodiceFilm\nGROUP BY r.CodiceRegista, r.Nome, r.Cognome\nORDER BY IncassoTotale DESC;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "film-spielberg-pisa",
-      "category": "sql",
-      "title": "Proiezioni di Spielberg a Pisa",
-      "source": "Eserciziario, esercizi Film e proiezioni",
-      "mode": "sql",
-      "database": "film",
-      "prompt": "Per ogni film diretto da Steven Spielberg, mostra titolo, numero di proiezioni a Pisa e incasso complessivo a Pisa.",
-      "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Regista) · Proiezioni(Film, Sala, Incasso) · Sale(CodiceSala, Citta)",
-      "solutionSQL": "SELECT f.Titolo, COUNT(s.CodiceSala) AS NumeroProiezioni, COALESCE(SUM(CASE WHEN s.CodiceSala IS NOT NULL THEN p.Incasso END), 0) AS IncassoTotale\nFROM Registi AS r JOIN Film AS f ON f.Regista = r.CodiceRegista\nLEFT JOIN Proiezioni AS p ON p.Film = f.CodiceFilm\nLEFT JOIN Sale AS s ON s.CodiceSala = p.Sala AND s.Citta = 'Pisa'\nWHERE r.Nome = 'Steven' AND r.Cognome = 'Spielberg'\nGROUP BY f.CodiceFilm, f.Titolo\nORDER BY f.Titolo;",
-      "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
-      "hints": [
-        "Individua le tabelle e i filtri indicati nella traccia.",
-        "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
-        "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
-      ],
-      "reward": 1,
-      "ordered": true
-    },
-    {
-      "id": "keys-second-exercise",
-      "category": "keys",
-      "title": "Chiavi candidate con due cicli",
-      "source": "Eserciziario, esercizi su chiavi candidate",
-      "mode": "text",
-      "prompt": "Dato R(A,B,C,D,E,F,G,H) e F={A→B, B→C, C→A, DE→F, F→E, GH→D}, trova tutte le chiavi candidate. Parti dagli attributi che non compaiono mai a destra.",
-      "solutionText": "G e H non compaiono a destra, quindi sono obbligatori. GH+={G,H,D}. Per raggiungere E e F serve E oppure F; per raggiungere A,B,C basta uno tra A,B,C. Le chiavi sono GHAE, GHAF, GHBE, GHBF, GHCE, GHCF.",
-      "hints": [
-        "Trova prima gli attributi mai presenti a destra.",
-        "Calcola GH+ e individua i gruppi di attributi ancora mancanti.",
-        "Per il ciclo A→B→C→A basta un solo attributo tra A, B e C; per E,F ne basta uno tra E e F."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "keys-closure-practice",
-      "category": "keys",
-      "title": "Chiusura e chiave minima",
-      "source": "Eserciziario, esercizi sulle chiusure",
-      "mode": "text",
-      "prompt": "Per R(A,B,C,D,E) e F={A→B, B→C, CD→E}, calcola AD+ e stabilisci se AD è una chiave candidata.",
-      "solutionText": "AD+={A,D}. Da A→B si aggiunge B; da B→C si aggiunge C; con C e D si aggiunge E. Quindi AD+={A,B,C,D,E} e AD è una chiave. È minimale perché A+={A,B,C} e D+={D}, quindi nessun attributo si può togliere.",
-      "hints": [
-        "Parti da A e D e applica ripetutamente le dipendenze attivabili.",
-        "Dopo A→B, controlla B→C.",
-        "Quando hai C oltre a D puoi attivare CD→E; poi verifica la minimalità."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "cover-redundancy",
-      "category": "synthesis",
-      "title": "Ridondanza nella copertura",
-      "source": "Eserciziario, esercizi sulla copertura canonica",
-      "mode": "text",
-      "prompt": "Data F={A→B, AB→C, A→C}, individua le dipendenze ridondanti e gli attributi estranei a sinistra. Scrivi una copertura canonica equivalente.",
-      "solutionText": "A→C è ridondante perché si ricava da A→B e AB→C. In AB→C, B è estraneo a sinistra: A→B permette di ottenere B partendo da A, quindi A determina C. Una copertura equivalente è {A→B, A→C}.",
-      "hints": [
-        "Controlla se una dipendenza si ricava dalle altre due.",
-        "Per AB→C prova a calcolare A+ senza usare AB→C.",
-        "Se da A ottieni B e poi C, B è estraneo a sinistra."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "synthesis-3nf-simple",
-      "category": "synthesis",
-      "title": "Sintesi 3NF essenziale",
-      "source": "Eserciziario, esercizi di sintesi in 3FN",
-      "mode": "text",
-      "prompt": "Per R(A,B,C,D) con F={A→B, A→C, C→D}, trova una copertura canonica, una chiave e applica l’algoritmo di sintesi in 3FN.",
-      "solutionText": "La copertura canonica è {A→B, A→C, C→D}; nessuna dipendenza è ridondante o ha attributi estranei. A+=ABCD, quindi A è chiave. La sintesi produce R1(A,B,C) per le dipendenze con determinante A e R2(C,D) per C→D.",
-      "hints": [
-        "Le dipendenze hanno già un attributo a destra ciascuna.",
-        "Calcola A+ per trovare una chiave.",
-        "Raggruppa le dipendenze con lo stesso determinante in una relazione."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "bcnf-tennis",
-      "category": "normalization",
-      "title": "BCNF: prenotazioni tennis",
-      "source": "Eserciziario, esercizi FNBC e 3FN",
-      "mode": "text",
-      "prompt": "Per R(Campo, Slot, Giocatore, Tipo, Tariffa, Sconto, Durata) con F={Campo,Slot→Durata; Tipo→Tariffa; Giocatore,Tipo→Sconto; Campo,Giocatore→Slot}, trova una chiave candidata e indica quali dipendenze violano la BCNF.",
-      "solutionText": "CGT (Campo, Giocatore, Tipo) determina Slot tramite Campo,Giocatore→Slot; poi Campo,Slot determina Durata, Tipo determina Tariffa e Giocatore,Tipo determina Sconto. È una chiave. Le quattro dipendenze hanno determinanti che non sono superchiavi, quindi violano tutte la BCNF.",
-      "hints": [
-        "Nessuna dipendenza determina Campo, Giocatore o Tipo: prova a includerli tutti.",
-        "Con Campo e Giocatore ricavi Slot; con Campo e Slot ricavi Durata.",
-        "Per ogni dipendenza verifica se la chiusura del determinante copre tutti gli attributi."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "recovery-checkpoint",
-      "category": "transactions",
-      "title": "Recupero con checkpoint",
-      "source": "Eserciziario, disfare e rifare",
-      "mode": "text",
-      "prompt": "Considera il log: B(T1), U(T1,O1,10,20), C(T1), B(T2), I(T2,O2,7), CK({T2}), U(T2,O3,4,9), B(T3), D(T3,O4,6), C(T3), U(T2,O5,2,8), GUASTO. Con Disfare-Rifare, determina transazioni e operazioni da annullare o rieseguire. Spiega T1.",
-      "solutionText": "T2 è attiva al guasto e va annullata: UNDO(T2), cioè I su O2, U su O3 e U su O5, in ordine inverso nel ripristino. T3 termina dopo il checkpoint e fa commit: REDO(T3), quindi si riesegue D su O4. T1 ha fatto commit prima del checkpoint completato: non è né da annullare né da rieseguire.",
-      "hints": [
-        "Individua le transazioni attive al checkpoint e quelle che fanno commit dopo.",
-        "T2 resta senza commit fino al guasto; T3 termina con commit.",
-        "T1 ha già fatto commit prima del checkpoint: applica la regola del checkpoint completato."
-      ],
-      "reward": 1
-    },
-    {
-      "id": "design-library",
-      "category": "design",
-      "title": "Biblioteca universitaria: classi e associazioni",
-      "source": "Eserciziario, progettazione concettuale: Biblioteca Universitaria",
-      "mode": "text",
-      "prompt": "Progetta a oggetti le informazioni su libri, copie, autori, utenti, prestiti e termini di un thesaurus. Elenca le classi principali e descrivi le cardinalità tra Libro-Copia, Utente-Prestito e Libro-Autore.",
-      "solutionText": "Classi principali: Libro (descrizione bibliografica), Copia, Autore, Utente, Prestito e Termine. Libro–Copia è 1:N: ogni copia corrisponde a un libro e un libro può avere più copie. Utente–Prestito è 1:N: un utente può avere più prestiti, ogni prestito è riferito a un utente. Libro–Autore è N:M se un libro può avere più autori e un autore più libri. I prestiti in corso collegano una copia a un utente e registrano le date.",
-      "hints": [
-        "Distingui la descrizione del libro dalla copia fisica prestabile.",
-        "Un prestito deve collegare utente e copia, non soltanto il libro astratto.",
-        "Per ogni associazione chiediti quanti oggetti di ciascun lato possono partecipare."
-      ],
-      "reward": 1
-    }
-  ],
-  "puzzles": [
-    {
-      "id": "case-blue-note",
-      "caseNumber": "FASCICOLO 001",
-      "category": "sql",
-      "title": "Il master scomparso al Blue Note",
-      "source": "Caso investigativo · SELECT, JOIN, filtri testuali e temporali",
-      "mode": "sql",
-      "database": "detective",
-      "difficulty": "Principiante · Intermedio",
-      "story": "Durante il concerto al Blue Note è sparito il master originale del nuovo album. L’archivio è stato trovato aperto e nel corridoio di servizio è stata recuperata una custodia vuota. Hai accesso ai registri degli ingressi, ai turni e alle testimonianze. Ricostruisci chi si trovava nell’area interessata e incrocia i dettagli attendibili prima di indicare il responsabile.",
-      "prompt": "Consegna finale: scrivi una query che restituisca il nome del sospettato responsabile. Incrocia l’ingresso nell’archivio tra le 21:00 e le 21:10 con una testimonianza attendibile sul dettaglio visto vicino alla scena.",
-      "objectives": [
-        "Esamina i reperti per ricostruire luogo e orario della sparizione.",
-        "Controlla chi è entrato nell’archivio nella finestra temporale indicata.",
-        "Incrocia gli ingressi con le testimonianze attendibili e identifica il sospettato."
-      ],
-      "schema": "Sospetti(Caso, IDSospetto, Nome, Ruolo, Dettaglio) · Ingressi(Caso, IDSospetto, Luogo, Ora, Metodo) · Dichiarazioni(Caso, IDTestimone, IDSospetto, Testo, Ora, Attendibile) · Turni(Caso, IDSospetto, Postazione, Inizio, Fine) · Reperti(Caso, IDReperto, Descrizione, Luogo, Ora, IDScopritore)",
-      "solutionSQL": "SELECT DISTINCT s.Nome\nFROM Sospetti AS s\nJOIN Ingressi AS i ON i.Caso = s.Caso AND i.IDSospetto = s.IDSospetto\nJOIN Dichiarazioni AS d ON d.Caso = s.Caso AND d.IDSospetto = s.IDSospetto\nWHERE s.Caso = 'blue-note'\n  AND i.Luogo = 'Archivio'\n  AND i.Ora BETWEEN '21:00' AND '21:10'\n  AND d.Attendibile = 1\n  AND d.Testo LIKE '%Giacca rossa%';",
-      "solutionText": "Il registro colloca Vera Neri nell’archivio alle 21:05. La testimonianza attendibile descrive una giacca rossa vicino all’archivio; il dettaglio del sospettato coincide. Il risultato della query è Vera Neri.",
-      "hints": [
-        "Prima interroga Reperti e Dichiarazioni per circoscrivere luogo, orario e dettaglio osservato.",
-        "Per il risultato finale collega Sospetti, Ingressi e Dichiarazioni usando sia Caso sia IDSospetto.",
-        "Filtra la testimonianza attendibile con Attendibile = 1 e cerca il dettaglio testuale con LIKE."
-      ],
-      "reward": 2
-    },
-    {
-      "id": "case-apollo-microphone",
-      "caseNumber": "FASCICOLO 002",
-      "category": "sql",
-      "title": "Il microfono fantasma del Teatro Apollo",
-      "source": "Caso investigativo · JOIN, alibi e ricerca testuale",
-      "mode": "sql",
-      "database": "detective",
-      "difficulty": "Intermedio",
-      "story": "Pochi minuti prima del secondo atto, il microfono vintage del Teatro Apollo è sparito dal retropalco. La porta laterale era rimasta aperta e quattro persone avevano accesso all’area. Le telecamere non hanno ripreso il furto, ma una testimonianza attendibile descrive una custodia metallica vista dietro le quinte. Incrocia i registri e scopri chi ha avuto l’occasione.",
-      "prompt": "Consegna finale: restituisci il nome della persona che è entrata nel retropalco tra le 19:40 e le 19:50 e corrisponde al dettaglio della testimonianza attendibile.",
-      "objectives": [
-        "Trova nei reperti l’oggetto mancante e l’area in cui è sparito.",
-        "Consulta gli ingressi registrati al retropalco nell’intervallo del furto.",
-        "Verifica quale sospettato corrisponde alla custodia descritta nella testimonianza attendibile."
-      ],
-      "schema": "Sospetti(Caso, IDSospetto, Nome, Ruolo, Dettaglio) · Ingressi(Caso, IDSospetto, Luogo, Ora, Metodo) · Dichiarazioni(Caso, IDTestimone, IDSospetto, Testo, Ora, Attendibile) · Turni(Caso, IDSospetto, Postazione, Inizio, Fine) · Reperti(Caso, IDReperto, Descrizione, Luogo, Ora, IDScopritore)",
-      "solutionSQL": "SELECT DISTINCT s.Nome\nFROM Sospetti AS s\nJOIN Ingressi AS i ON i.Caso = s.Caso AND i.IDSospetto = s.IDSospetto\nJOIN Dichiarazioni AS d ON d.Caso = s.Caso AND d.IDSospetto = s.IDSospetto\nWHERE s.Caso = 'apollo'\n  AND i.Luogo = 'Retropalco'\n  AND i.Ora BETWEEN '19:40' AND '19:50'\n  AND d.Attendibile = 1\n  AND d.Testo LIKE '%valigia argentata%';",
-      "solutionText": "Sara Conti è registrata nel retropalco alle 19:43 e la testimonianza attendibile riferisce di una valigia argentata. I due indizi coincidono.",
-      "hints": [
-        "Il reperto indica l’area e l’ora in cui si è notata la scomparsa.",
-        "Collega i sospettati ai registri d’ingresso e alle dichiarazioni.",
-        "La dichiarazione attendibile è marcata con Attendibile = 1; il dettaglio si può filtrare con LIKE."
-      ],
-      "reward": 2
-    }
-  ]
+ "categories": [
+  {
+   "id": "sql",
+   "name": "SQL",
+   "description": "Interrogazioni, join, aggregazioni e sottoquery."
+  },
+  {
+   "id": "algebra",
+   "name": "Algebra relazionale",
+   "description": "Traduci le richieste in operatori relazionali."
+  },
+  {
+   "id": "keys",
+   "name": "Dipendenze e chiavi",
+   "description": "Chiusure, superchiavi e chiavi candidate."
+  },
+  {
+   "id": "synthesis",
+   "name": "Copertura e sintesi 3NF",
+   "description": "Copertura canonica e decomposizione in terza forma normale."
+  },
+  {
+   "id": "normalization",
+   "name": "Forme normali",
+   "description": "Analisi e decomposizione in BCNF e 3NF."
+  },
+  {
+   "id": "plans",
+   "name": "Alberi e piani fisici",
+   "description": "Alberi logici e algoritmi di accesso e join."
+  },
+  {
+   "id": "design",
+   "name": "Progettazione",
+   "description": "Modellazione concettuale e traduzione relazionale."
+  },
+  {
+   "id": "transactions",
+   "name": "Transazioni e recovery",
+   "description": "ACID, concorrenza e ripristino dopo guasti."
+  }
+ ],
+ "exercises": [
+  {
+   "id": "film-by-genre",
+   "category": "sql",
+   "title": "Conteggio film per genere",
+   "source": "Eserciziario, SQL – Esercizi Film, p. 21",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni genere, mostra il codice, la descrizione e il numero di film prodotti. Includi solo i generi che hanno almeno un film.",
+   "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista)",
+   "solutionSQL": "SELECT g.CodiceGenere, g.Descrizione, COUNT(f.CodiceFilm) AS NumeroFilm\nFROM Generi AS g\nJOIN Film AS f ON f.Genere = g.CodiceGenere\nGROUP BY g.CodiceGenere, g.Descrizione;",
+   "solutionText": "Raggruppa i film per genere e conta i codici dei film. La join interna esclude i generi senza film.",
+   "hints": [
+    "Ti servono Generi e Film collegate dal codice del genere.",
+    "Il conteggio va calcolato per ogni gruppo di genere.",
+    "Usa JOIN, GROUP BY e COUNT sul codice del film."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-genre-after-2000",
+   "category": "sql",
+   "title": "Generi dopo il 2000",
+   "source": "Eserciziario, Esercizi Film, p. 22",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni genere, mostra il numero di film prodotti dopo il 2000 e la durata media. Considera solo i generi con durata media superiore a 120 minuti.",
+   "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista)",
+   "solutionSQL": "SELECT g.CodiceGenere, g.Descrizione, COUNT(*) AS NumeroFilm, AVG(f.Durata) AS DurataMedia\nFROM Generi AS g JOIN Film AS f ON f.Genere = g.CodiceGenere\nWHERE f.Anno > 2000\nGROUP BY g.CodiceGenere, g.Descrizione\nHAVING AVG(f.Durata) > 120;",
+   "solutionText": "Il filtro sull’anno si applica prima del raggruppamento; HAVING seleziona i gruppi la cui durata media supera 120 minuti.",
+   "hints": [
+    "Filtra i film prima di calcolare le statistiche per genere.",
+    "Ti servono GROUP BY e AVG oltre a COUNT.",
+    "La condizione sulla media va in HAVING, non in WHERE."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-french-80s",
+   "category": "sql",
+   "title": "Film francesi degli anni Ottanta",
+   "source": "Eserciziario, Esercizi Film, p. 25",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Elenca codice e titolo dei film degli anni Ottanta interpretati e diretti da persone francesi.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome, Nazionalita) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore, Ruolo) · Attori(CodiceAttore, Nome, Cognome, Sesso, Nazionalita, AnnoNascita)",
+   "solutionSQL": "SELECT DISTINCT f.CodiceFilm, f.Titolo\nFROM Registi AS r\nJOIN Film AS f ON f.Regista = r.CodiceRegista\nJOIN Interpretazioni AS i ON i.Film = f.CodiceFilm\nJOIN Attori AS a ON a.CodiceAttore = i.Attore\nWHERE LOWER(r.Nazionalita) = 'francese'\n  AND LOWER(a.Nazionalita) = 'francese'\n  AND f.Anno >= 1980 AND f.Anno < 1990;",
+   "solutionText": "La query collega il regista e gli attori attraverso Film e Interpretazioni. DISTINCT evita duplicati se un film ha più attori francesi.",
+   "hints": [
+    "Il film deve essere collegato al suo regista e alle interpretazioni.",
+    "Le due nazionalità sono condizioni su tabelle diverse.",
+    "Per gli anni Ottanta usa un intervallo da 1980 incluso a 1990 escluso."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-comedy-men",
+   "category": "sql",
+   "title": "Attori uomini nei film comici",
+   "source": "Eserciziario, SQL – Esercizi Film, p. 23",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Elenca codice, cognome e nome degli attori uomini che hanno interpretato almeno un film di genere comico. Ogni attore deve comparire una sola volta.",
+   "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Genere) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Cognome, Nome, Sesso)",
+   "solutionSQL": "SELECT DISTINCT a.CodiceAttore, a.Cognome, a.Nome\nFROM Generi AS g\nJOIN Film AS f ON f.Genere = g.CodiceGenere\nJOIN Interpretazioni AS i ON i.Film = f.CodiceFilm\nJOIN Attori AS a ON a.CodiceAttore = i.Attore\nWHERE LOWER(g.Descrizione) = 'commedia' AND LOWER(a.Sesso) = 'm';",
+   "solutionText": "Collega genere, film, interpretazioni e attori; filtra per genere comico e sesso maschile. DISTINCT evita duplicati.",
+   "hints": [
+    "Parti da Generi e raggiungi Attori passando da Film e Interpretazioni.",
+    "Le due condizioni di filtro riguardano Descrizione e Sesso.",
+    "Poiché un attore può recitare in più film comici, ti serve DISTINCT."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-thriller-australian",
+   "category": "sql",
+   "title": "Attori in coppia con un australiano",
+   "source": "Eserciziario, SQL – Esercizi Film, p. 24",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Elenca gli attori che hanno recitato in un film thriller insieme a un altro attore australiano. Non includere l’attore australiano quando è la stessa persona dell’attore cercato.",
+   "schema": "Film(CodiceFilm, Genere) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Cognome, Nome, Nazionalita)",
+   "solutionSQL": "SELECT DISTINCT a1.CodiceAttore, a1.Cognome, a1.Nome\nFROM Film AS f\nJOIN Generi AS g ON g.CodiceGenere = f.Genere\nJOIN Interpretazioni AS i1 ON i1.Film = f.CodiceFilm\nJOIN Interpretazioni AS i2 ON i2.Film = f.CodiceFilm\nJOIN Attori AS a1 ON a1.CodiceAttore = i1.Attore\nJOIN Attori AS a2 ON a2.CodiceAttore = i2.Attore\nWHERE LOWER(g.Descrizione) = 'thriller'\n  AND LOWER(a2.Nazionalita) = 'australiana'\n  AND a1.CodiceAttore <> a2.CodiceAttore;",
+   "solutionText": "Usa due copie di Interpretazioni e Attori: una per l’attore restituito e una per il partner australiano. Entrambe le interpretazioni devono riferirsi allo stesso film.",
+   "hints": [
+    "Il partner e l’attore cercato sono due ruoli diversi: crea due alias.",
+    "Le due interpretazioni devono condividere il codice del film.",
+    "Aggiungi il filtro thriller, il filtro sulla nazionalità e una disuguaglianza tra i codici attore."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-directors-zero",
+   "category": "sql",
+   "title": "Film diretti dopo il 1990, anche zero",
+   "source": "Eserciziario, SQL – Esercizi Film, p. 27",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni regista mostra codice, nome, cognome e numero dei film diretti dopo il 1990. Includi anche i registi che non ne hanno diretti.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Anno, Regista)",
+   "solutionSQL": "SELECT r.CodiceRegista, r.Nome, r.Cognome, COUNT(f.CodiceFilm) AS NumeroFilm\nFROM Registi AS r\nLEFT JOIN Film AS f ON f.Regista = r.CodiceRegista AND f.Anno > 1990\nGROUP BY r.CodiceRegista, r.Nome, r.Cognome;",
+   "solutionText": "La LEFT JOIN conserva tutti i registi. Il filtro sull’anno è nella condizione ON, così i registi senza film recenti restano nel risultato e COUNT del codice film restituisce zero.",
+   "hints": [
+    "Una INNER JOIN perderebbe i registi senza film recenti.",
+    "Usa una LEFT JOIN e conta una colonna del lato Film, non COUNT(*).",
+    "Metti il filtro sull’anno nella condizione ON della LEFT JOIN."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-mute-decades",
+   "category": "sql",
+   "title": "Attori nei film muti di entrambi i decenni",
+   "source": "Eserciziario, SQL – Esercizi Film, p. 26",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Trova gli attori che hanno recitato in almeno un film muto negli anni Sessanta e in almeno un film muto negli anni Settanta.",
+   "schema": "Attori · Interpretazioni(Film, Attore) · Film(CodiceFilm, Anno, Genere) · Generi(CodiceGenere, Descrizione)",
+   "solutionSQL": "SELECT a.CodiceAttore, a.Cognome, a.Nome\nFROM Attori AS a\nJOIN Interpretazioni AS i ON i.Attore = a.CodiceAttore\nJOIN Film AS f ON f.CodiceFilm = i.Film\nJOIN Generi AS g ON g.CodiceGenere = f.Genere\nWHERE LOWER(g.Descrizione) = 'muto' AND f.Anno >= 1960 AND f.Anno < 1970\nINTERSECT\nSELECT a.CodiceAttore, a.Cognome, a.Nome\nFROM Attori AS a\nJOIN Interpretazioni AS i ON i.Attore = a.CodiceAttore\nJOIN Film AS f ON f.CodiceFilm = i.Film\nJOIN Generi AS g ON g.CodiceGenere = f.Genere\nWHERE LOWER(g.Descrizione) = 'muto' AND f.Anno >= 1970 AND f.Anno < 1980;",
+   "solutionText": "Costruisci l’insieme degli attori del primo decennio e quello del secondo, poi interseca i risultati.",
+   "hints": [
+    "La condizione richiede due insiemi di risultati, uno per ciascun decennio.",
+    "Puoi usare INTERSECT tra due SELECT con le stesse colonne.",
+    "Usa gli intervalli [1960,1970) e [1970,1980)."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-sale-revenue",
+   "category": "sql",
+   "title": "Incasso per città",
+   "source": "Eserciziario, interrogazioni Film e sale, p. 52",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni città, calcola l’incasso complessivo delle proiezioni. Mostra anche le città senza proiezioni con incasso zero.",
+   "schema": "Sale(CodiceSala, Citta, Posti) · Proiezioni(CodiceProiezione, Sala, Incasso)",
+   "solutionSQL": "SELECT s.Citta, COALESCE(SUM(p.Incasso), 0) AS IncassoTotale\nFROM Sale AS s\nLEFT JOIN Proiezioni AS p ON p.Sala = s.CodiceSala\nGROUP BY s.Citta;",
+   "solutionText": "La LEFT JOIN mantiene le sale senza proiezioni; COALESCE trasforma la somma NULL in zero.",
+   "hints": [
+    "Per non perdere le città senza proiezioni, parti da Sale.",
+    "Usa LEFT JOIN e raggruppa per città.",
+    "SUM può restituire NULL per un gruppo senza proiezioni: usa COALESCE."
+   ],
+   "reward": 1,
+   "ordered": false
+  },
+  {
+   "id": "book-camilleri-count",
+   "category": "sql",
+   "title": "Libri di Camilleri prima del 2010",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Conta i libri scritti da Andrea Camilleri prima del 2010.",
+   "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
+   "solutionSQL": "SELECT COUNT(*) AS NumeroLibri\nFROM Libro\nWHERE NomeAutore = 'Andrea' AND CognomeAutore = 'Camilleri' AND Anno < 2010;",
+   "solutionText": "Filtra per nome, cognome e anno, poi conta le righe.",
+   "hints": [
+    "I tre vincoli si combinano con AND.",
+    "Il conteggio riguarda i libri che soddisfano tutti i filtri.",
+    "Usa COUNT(*) con Anno < 2010."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "book-many-authors",
+   "category": "sql",
+   "title": "Autori con più di otto libri",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Elenca nome e cognome degli autori che hanno scritto più di otto libri.",
+   "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
+   "solutionSQL": "SELECT NomeAutore, CognomeAutore\nFROM Libro\nGROUP BY NomeAutore, CognomeAutore\nHAVING COUNT(*) > 8;",
+   "solutionText": "Raggruppa per autore e applica il limite al numero di libri con HAVING.",
+   "hints": [
+    "Serve un gruppo per autore.",
+    "La condizione riguarda un aggregato, quindi va dopo GROUP BY.",
+    "Usa HAVING COUNT(*) > 8."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "algebra-comedy",
+   "category": "algebra",
+   "title": "Attori uomini nei film comici",
+   "source": "Eserciziario, esercizi SQL Film, p. 23",
+   "mode": "text",
+   "database": "film",
+   "prompt": "Scrivi l’espressione di algebra relazionale che restituisce codice, cognome e nome degli attori uomini che hanno recitato in un film comico. Ogni attore deve apparire una sola volta.",
+   "schema": "Generi(CodiceGenere, Descrizione) · Film(CodiceFilm, Genere) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Cognome, Nome, Sesso)",
+   "solutionText": "π_{CodiceAttore,Cognome,Nome}(σ_{Descrizione='Commedia' ∧ Sesso='M'}(Generi ⋈_{CodiceGenere=Genere} Film ⋈_{CodiceFilm=Interpretazioni.Film} Interpretazioni ⋈_{Attore=CodiceAttore} Attori)). Servono join con condizione: i nomi delle colonne di collegamento sono diversi.",
+   "hints": [
+    "Prima seleziona i film comici e gli attori uomini.",
+    "Per collegare genere e attore servono Film e Interpretazioni.",
+    "Infine proietta i tre attributi richiesti."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "fd-keys-book",
+   "category": "keys",
+   "title": "Chiavi candidate con chiusure",
+   "source": "Eserciziario, Normalizzazione 2026/27, esercizio 1, p. 54–56",
+   "mode": "text",
+   "database": "film",
+   "prompt": "Dato R(A,B,C,D,E,G) e F={AB→C, CG→B, D→E, BG→A}, trova tutte le chiavi candidate. Motiva il procedimento usando gli attributi che non compaiono a destra e le chiusure.",
+   "schema": "R(A,B,C,D,E,G) · F={AB→C, CG→B, D→E, BG→A}",
+   "solutionText": "Le chiavi candidate sono {D,B,G} e {D,C,G}. D e G non compaiono mai a destra e quindi devono essere in ogni chiave. E è derivato da D e non serve nella chiave.",
+   "hints": [
+    "Individua gli attributi che non compaiono mai a destra.",
+    "Calcola la chiusura dell’insieme obbligatorio e poi aggiungi gli attributi possibili.",
+    "Per la minimalità, controlla quali attributi possono essere tolti da ogni superchiave."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "synthesis-laundry",
+   "category": "synthesis",
+   "title": "Sintesi 3NF per gli ordini di lavanderia",
+   "source": "Eserciziario, Normalizzazione 2026/27, p. 61",
+   "mode": "text",
+   "database": "film",
+   "prompt": "Dato R(Ordine, Cliente, Servizio, Peso, Prezzo, Sconto, DataConsegna, Filiale, Citta) e F={Servizio,Peso→Prezzo; Cliente,Servizio→Sconto; Ordine→Cliente,Servizio,Peso,DataConsegna,Filiale; Filiale→Citta}, calcola una copertura canonica e applica l’algoritmo di sintesi in 3NF. Indica anche una chiave candidata.",
+   "schema": "R(Ordine, Cliente, Servizio, Peso, Prezzo, Sconto, DataConsegna, Filiale, Citta)",
+   "solutionText": "Una copertura canonica è data dai gruppi Servizio,Peso→Prezzo; Cliente,Servizio→Sconto; Ordine→Cliente,Servizio,Peso,DataConsegna,Filiale; Filiale→Citta. Una chiave è Ordine. La sintesi crea una relazione per ogni determinante distinto e conserva una relazione che contiene Ordine.",
+   "hints": [
+    "Scomponi i lati destri multipli e controlla attributi estranei e dipendenze ridondanti.",
+    "Raggruppa le dipendenze con lo stesso determinante prima di creare le relazioni.",
+    "Calcola Ordine+ per verificare se Ordine è chiave; controlla poi se una relazione la contiene."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "bcnf-recipe",
+   "category": "normalization",
+   "title": "Riconoscere le violazioni BCNF",
+   "source": "Eserciziario, Normalizzazione 2026/27, esercizio Ricetta, p. 60",
+   "mode": "text",
+   "database": "film",
+   "prompt": "Per R(Ricetta, Ingrediente, Quantita, Unita, Categoria, Chef, Difficolta) con F={Ricetta,Ingrediente→Quantita,Unita; Ricetta→Categoria,Difficolta; Chef,Categoria→Difficolta}, individua una chiave e verifica quali dipendenze violano la BCNF.",
+   "schema": "R(Ricetta, Ingrediente, Quantita, Unita, Categoria, Chef, Difficolta)",
+   "solutionText": "Chef non compare mai a destra, quindi sta in ogni chiave: l’unica chiave è {Ricetta, Ingrediente, Chef} (Ricetta, Ingrediente da soli non bastano). Nessuno dei tre determinanti è superchiave, quindi tutte e tre le dipendenze violano la BCNF.",
+   "hints": [
+    "Per trovare una chiave, calcola la chiusura di Ricetta,Ingrediente.",
+    "Per ogni dipendenza, chiediti se il determinante determina tutti gli attributi della relazione.",
+    "Confronta le chiusure di Ricetta e di Chef,Categoria con l’intero schema."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "plan-join-choice",
+   "category": "plans",
+   "title": "Scegliere un algoritmo di join",
+   "source": "Eserciziario, Operatori fisici e piani di accesso, p. 121–122",
+   "mode": "text",
+   "database": "film",
+   "prompt": "La relazione R è piccola; S è grande e possiede un indice sull’attributo di join. Quale algoritmo fisico di join sceglieresti? Descrivi brevemente il funzionamento e indica quando diventerebbe meno conveniente.",
+   "schema": "Confronta Nested Loops, Nested Loop a pagine, Nested Loop con indice e Sort-Merge.",
+   "solutionText": "Nested Loop con indice: si scorre R e, per ogni tupla, si usa l’indice di S per cercare le corrispondenze. È conveniente con una relazione esterna piccola e indice efficace; perde convenienza se R è grande o l’indice è poco selettivo.",
+   "hints": [
+    "L’indice è sulla relazione interna S.",
+    "Per ogni tupla esterna, chiediti se devi scandire tutta S o cercare direttamente le corrispondenze.",
+    "Confronta il numero di accessi all’indice con il costo di una scansione completa."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "design-bike-sharing",
+   "category": "design",
+   "title": "Individuare classi e associazioni nel bike sharing",
+   "source": "Eserciziario, Progettazione, esercizio Bike Sharing, p. 6",
+   "mode": "text",
+   "database": "film",
+   "prompt": "Dal testo del bike sharing individua le classi principali e descrivi due associazioni con le relative cardinalità: bici–spostamento e tessera–utente. Distingui gli spostamenti effettuati da utenti da quelli tecnici.",
+   "schema": "Per ogni classe indica identificatore e attributi principali; non serve disegnare qui il diagramma.",
+   "solutionText": "Classi centrali: Bicicletta, Posteggio (con sottotipo PosteggioTecnico), Spostamento, TesseraUtente, Utente; per gli spostamenti tecnici servono anche Furgoncino e Dipendente. Ogni spostamento riguarda una bici; una bici può comparire in molti spostamenti. Tessera e Utente sono in relazione molti-a-molti.",
+   "hints": [
+    "Un movimento deve essere rappresentato come fatto con data/ora e posteggi di partenza e arrivo.",
+    "La tessera può essere associata a più utenti e un utente può avere più tessere.",
+    "Gli spostamenti utente e tecnici hanno attributi e partecipanti diversi."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "transactions-acid",
+   "category": "transactions",
+   "title": "Proprietà ACID",
+   "source": "Eserciziario, transazioni e recovery, sezione 16",
+   "mode": "text",
+   "database": "film",
+   "prompt": "Descrivi in poche righe le proprietà ACID e spiega quale protegge da un guasto dopo il commit.",
+   "schema": "Rispondi con una definizione breve per ciascuna proprietà.",
+   "solutionText": "Atomicità: tutto o niente. Consistenza: i vincoli restano rispettati. Isolamento: esecuzioni concorrenti equivalgono a una serializzazione corretta. Durabilità: dopo il commit le modifiche persistono anche in caso di guasto.",
+   "hints": [
+    "Pensa a una transazione interrotta a metà.",
+    "Pensa a più transazioni che lavorano contemporaneamente.",
+    "La proprietà che mantiene le modifiche confermate è la durabilità."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "book-max-pages-all",
+   "category": "sql",
+   "title": "Libro più lungo",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Trova il massimo numero di pagine tra i libri presenti nella tabella.",
+   "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
+   "solutionSQL": "SELECT MAX(Pagine) AS MassimoPagine FROM Libro;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": false
+  },
+  {
+   "id": "book-max-pages-camilleri",
+   "category": "sql",
+   "title": "Libro più lungo di Camilleri",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Trova il massimo numero di pagine tra i libri di Andrea Camilleri.",
+   "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
+   "solutionSQL": "SELECT MAX(Pagine) AS MassimoPagine FROM Libro WHERE NomeAutore = 'Andrea' AND CognomeAutore = 'Camilleri';",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": false
+  },
+  {
+   "id": "book-max-pages-by-author",
+   "category": "sql",
+   "title": "Pagina massima per autore",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Per ogni autore, mostra il massimo numero di pagine dei suoi libri.",
+   "schema": "Libro(CodiceLibro, Titolo, NomeAutore, CognomeAutore, Pagine)",
+   "solutionSQL": "SELECT NomeAutore, CognomeAutore, MAX(Pagine) AS MassimoPagine FROM Libro GROUP BY NomeAutore, CognomeAutore;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": false
+  },
+  {
+   "id": "book-order-camilleri",
+   "category": "sql",
+   "title": "Ordine dei libri di Camilleri",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Elenca i libri di Camilleri ordinati per anno decrescente; a parità di anno, ordina alfabeticamente per titolo.",
+   "schema": "Libro(CodiceLibro, ISBN, Titolo, NomeAutore, CognomeAutore, Pagine, Anno)",
+   "solutionSQL": "SELECT Titolo, Anno FROM Libro WHERE NomeAutore = 'Andrea' AND CognomeAutore = 'Camilleri' ORDER BY Anno DESC, Titolo ASC;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "book-count-by-year",
+   "category": "sql",
+   "title": "Libri pubblicati ogni anno",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Per ogni anno, conta quanti libri sono stati pubblicati.",
+   "schema": "Libro(CodiceLibro, ISBN, Titolo, Anno)",
+   "solutionSQL": "SELECT Anno, COUNT(*) AS NumeroLibri FROM Libro GROUP BY Anno ORDER BY Anno;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "book-count-author-year",
+   "category": "sql",
+   "title": "Libri per autore e anno",
+   "source": "Eserciziario, interrogazioni su Libro, p. 115",
+   "mode": "sql",
+   "database": "libri",
+   "prompt": "Per ogni autore e per ogni anno, conta i libri pubblicati.",
+   "schema": "Libro(CodiceLibro, Titolo, NomeAutore, CognomeAutore, Anno)",
+   "solutionSQL": "SELECT NomeAutore, CognomeAutore, Anno, COUNT(*) AS NumeroLibri FROM Libro GROUP BY NomeAutore, CognomeAutore, Anno ORDER BY CognomeAutore, NomeAutore, Anno;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "film-pisa-large-halls",
+   "category": "sql",
+   "title": "Sale grandi a Pisa",
+   "source": "Eserciziario, esercizi Film e sale",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Conta le sale di Pisa con più di 60 posti.",
+   "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
+   "solutionSQL": "SELECT COUNT(*) AS NumeroSale FROM Sale WHERE Citta = 'Pisa' AND Posti > 60;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": false
+  },
+  {
+   "id": "film-pisa-total-seats",
+   "category": "sql",
+   "title": "Posti complessivi a Pisa",
+   "source": "Eserciziario, esercizi Film e sale",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Calcola il numero totale di posti disponibili nelle sale di Pisa.",
+   "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
+   "solutionSQL": "SELECT SUM(Posti) AS PostiTotali FROM Sale WHERE Citta = 'Pisa';",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": false
+  },
+  {
+   "id": "film-halls-by-city",
+   "category": "sql",
+   "title": "Numero di sale per città",
+   "source": "Eserciziario, esercizi Film e sale",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni città, mostra quante sale sono presenti.",
+   "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
+   "solutionSQL": "SELECT Citta, COUNT(*) AS NumeroSale FROM Sale GROUP BY Citta ORDER BY Citta;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "film-large-halls-by-city",
+   "category": "sql",
+   "title": "Sale con più di 60 posti per città",
+   "source": "Eserciziario, esercizi Film e sale",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni città, conta le sale che hanno più di 60 posti.",
+   "schema": "Sale(CodiceSala, Nome, Citta, Posti)",
+   "solutionSQL": "SELECT Citta, COUNT(*) AS SaleGrandi FROM Sale WHERE Posti > 60 GROUP BY Citta ORDER BY Citta;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "film-revenue-by-director",
+   "category": "sql",
+   "title": "Incasso totale per regista",
+   "source": "Eserciziario, esercizi Film e proiezioni",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni regista, calcola l’incasso complessivo delle proiezioni dei suoi film.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Regista) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT r.CodiceRegista, r.Nome, r.Cognome, COALESCE(SUM(p.Incasso), 0) AS IncassoTotale\nFROM Registi AS r LEFT JOIN Film AS f ON f.Regista = r.CodiceRegista\nLEFT JOIN Proiezioni AS p ON p.Film = f.CodiceFilm\nGROUP BY r.CodiceRegista, r.Nome, r.Cognome\nORDER BY IncassoTotale DESC;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "film-spielberg-pisa",
+   "category": "sql",
+   "title": "Proiezioni di Spielberg a Pisa",
+   "source": "Eserciziario, esercizi Film e proiezioni",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni film diretto da Steven Spielberg, mostra titolo, numero di proiezioni a Pisa e incasso complessivo a Pisa.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Regista) · Proiezioni(Film, Sala, Incasso) · Sale(CodiceSala, Citta)",
+   "solutionSQL": "SELECT f.Titolo, COUNT(s.CodiceSala) AS NumeroProiezioni, COALESCE(SUM(CASE WHEN s.CodiceSala IS NOT NULL THEN p.Incasso END), 0) AS IncassoTotale\nFROM Registi AS r JOIN Film AS f ON f.Regista = r.CodiceRegista\nLEFT JOIN Proiezioni AS p ON p.Film = f.CodiceFilm\nLEFT JOIN Sale AS s ON s.CodiceSala = p.Sala AND s.Citta = 'Pisa'\nWHERE r.Nome = 'Steven' AND r.Cognome = 'Spielberg'\nGROUP BY f.CodiceFilm, f.Titolo\nORDER BY f.Titolo;",
+   "solutionText": "Individua prima le righe e le tabelle pertinenti, poi applica l’aggregazione o l’ordinamento richiesto.",
+   "hints": [
+    "Individua le tabelle e i filtri indicati nella traccia.",
+    "Usa la funzione o il raggruppamento adatto al risultato richiesto.",
+    "Controlla che ogni colonna non aggregata sia coerente con GROUP BY."
+   ],
+   "reward": 1,
+   "ordered": true
+  },
+  {
+   "id": "keys-second-exercise",
+   "category": "keys",
+   "title": "Chiavi candidate con due cicli",
+   "source": "Eserciziario, esercizi su chiavi candidate",
+   "mode": "text",
+   "prompt": "Dato R(A,B,C,D,E,F,G,H) e F={A→B, B→C, C→A, DE→F, F→E, GH→D}, trova tutte le chiavi candidate. Parti dagli attributi che non compaiono mai a destra.",
+   "solutionText": "G e H non compaiono a destra, quindi sono obbligatori. GH+={G,H,D}. Per raggiungere E e F serve E oppure F; per raggiungere A,B,C basta uno tra A,B,C. Le chiavi sono GHAE, GHAF, GHBE, GHBF, GHCE, GHCF.",
+   "hints": [
+    "Trova prima gli attributi mai presenti a destra.",
+    "Calcola GH+ e individua i gruppi di attributi ancora mancanti.",
+    "Per il ciclo A→B→C→A basta un solo attributo tra A, B e C; per E,F ne basta uno tra E e F."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "keys-closure-practice",
+   "category": "keys",
+   "title": "Chiusura e chiave minima",
+   "source": "Eserciziario, esercizi sulle chiusure",
+   "mode": "text",
+   "prompt": "Per R(A,B,C,D,E) e F={A→B, B→C, CD→E}, calcola AD+ e stabilisci se AD è una chiave candidata.",
+   "solutionText": "Si parte da {A,D}. Da A→B si aggiunge B; da B→C si aggiunge C; con C e D si aggiunge E. Quindi AD+={A,B,C,D,E} e AD è una chiave. È minimale perché A+={A,B,C} e D+={D}, quindi nessun attributo si può togliere.",
+   "hints": [
+    "Parti da A e D e applica ripetutamente le dipendenze attivabili.",
+    "Dopo A→B, controlla B→C.",
+    "Quando hai C oltre a D puoi attivare CD→E; poi verifica la minimalità."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "cover-redundancy",
+   "category": "synthesis",
+   "title": "Ridondanza nella copertura",
+   "source": "Eserciziario, esercizi sulla copertura canonica",
+   "mode": "text",
+   "prompt": "Data F={A→B, AB→C, A→C}, individua le dipendenze ridondanti e gli attributi estranei a sinistra. Scrivi una copertura canonica equivalente.",
+   "solutionText": "A→C è ridondante perché si ricava da A→B e AB→C. In AB→C, B è estraneo a sinistra: A→B permette di ottenere B partendo da A, quindi A determina C. Una copertura equivalente è {A→B, A→C}.",
+   "hints": [
+    "Controlla se una dipendenza si ricava dalle altre due.",
+    "Per AB→C prova a calcolare A+ senza usare AB→C.",
+    "Se da A ottieni B e poi C, B è estraneo a sinistra."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "synthesis-3nf-simple",
+   "category": "synthesis",
+   "title": "Sintesi 3NF essenziale",
+   "source": "Eserciziario, esercizi di sintesi in 3FN",
+   "mode": "text",
+   "prompt": "Per R(A,B,C,D) con F={A→B, A→C, C→D}, trova una copertura canonica, una chiave e applica l’algoritmo di sintesi in 3FN.",
+   "solutionText": "La copertura canonica è {A→B, A→C, C→D}; nessuna dipendenza è ridondante o ha attributi estranei. A+=ABCD, quindi A è chiave. La sintesi produce R1(A,B,C) per le dipendenze con determinante A e R2(C,D) per C→D.",
+   "hints": [
+    "Le dipendenze hanno già un attributo a destra ciascuna.",
+    "Calcola A+ per trovare una chiave.",
+    "Raggruppa le dipendenze con lo stesso determinante in una relazione."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "bcnf-tennis",
+   "category": "normalization",
+   "title": "BCNF: prenotazioni tennis",
+   "source": "Eserciziario, esercizi FNBC e 3FN",
+   "mode": "text",
+   "prompt": "Per R(Campo, Slot, Giocatore, Tipo, Tariffa, Sconto, Durata) con F={Campo,Slot→Durata; Tipo→Tariffa; Giocatore,Tipo→Sconto; Campo,Giocatore→Slot}, trova una chiave candidata e indica quali dipendenze violano la BCNF.",
+   "solutionText": "CGT (Campo, Giocatore, Tipo) determina Slot tramite Campo,Giocatore→Slot; poi Campo,Slot determina Durata, Tipo determina Tariffa e Giocatore,Tipo determina Sconto. È una chiave. Le quattro dipendenze hanno determinanti che non sono superchiavi, quindi violano tutte la BCNF.",
+   "hints": [
+    "Nessuna dipendenza determina Campo, Giocatore o Tipo: prova a includerli tutti.",
+    "Con Campo e Giocatore ricavi Slot; con Campo e Slot ricavi Durata.",
+    "Per ogni dipendenza verifica se la chiusura del determinante copre tutti gli attributi."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "recovery-checkpoint",
+   "category": "transactions",
+   "title": "Recupero con checkpoint",
+   "source": "Eserciziario, disfare e rifare",
+   "mode": "text",
+   "prompt": "Considera il log: B(T1), U(T1,O1,10,20), C(T1), B(T2), I(T2,O2,7), CK({T2}), U(T2,O3,4,9), B(T3), D(T3,O4,6), C(T3), U(T2,O5,2,8), GUASTO. Con Disfare-Rifare, determina transazioni e operazioni da annullare o rieseguire. Spiega T1.",
+   "solutionText": "T2 è attiva al guasto e va annullata: UNDO(T2), cioè I su O2, U su O3 e U su O5, in ordine inverso nel ripristino. T3 termina dopo il checkpoint e fa commit: REDO(T3), quindi si riesegue D su O4. T1 ha fatto commit prima del checkpoint completato: non è né da annullare né da rieseguire.",
+   "hints": [
+    "Individua le transazioni attive al checkpoint e quelle che fanno commit dopo.",
+    "T2 resta senza commit fino al guasto; T3 termina con commit.",
+    "T1 ha già fatto commit prima del checkpoint: applica la regola del checkpoint completato."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "design-library",
+   "category": "design",
+   "title": "Biblioteca universitaria: classi e associazioni",
+   "source": "Eserciziario, progettazione concettuale: Biblioteca Universitaria",
+   "mode": "text",
+   "prompt": "Progetta a oggetti le informazioni su libri, copie, autori, utenti, prestiti e termini di un thesaurus. Elenca le classi principali e descrivi le cardinalità tra Libro-Copia, Utente-Prestito e Libro-Autore.",
+   "solutionText": "Classi principali: Libro (descrizione bibliografica), Copia, Autore, Utente, Prestito e Termine. Libro–Copia è 1:N: ogni copia corrisponde a un libro e un libro può avere più copie. Utente–Prestito è 1:N: un utente può avere più prestiti, ogni prestito è riferito a un utente. Libro–Autore è N:M se un libro può avere più autori e un autore più libri. I prestiti in corso collegano una copia a un utente e registrano le date.",
+   "hints": [
+    "Distingui la descrizione del libro dalla copia fisica prestabile.",
+    "Un prestito deve collegare utente e copia, non soltanto il libro astratto.",
+    "Per ogni associazione chiediti quanti oggetti di ciascun lato possono partecipare."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-only-genre",
+   "category": "sql",
+   "title": "Attori di un solo genere",
+   "source": "Eserciziario, p. 29 (adattato ai dati)",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Elenca codice e cognome degli attori statunitensi che hanno interpretato solo film di fantascienza.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT a.CodiceAttore,a.Cognome FROM Film f JOIN Interpretazioni i ON i.Film=f.CodiceFilm JOIN Attori a ON a.CodiceAttore=i.Attore JOIN Generi g ON g.CodiceGenere=f.Genere WHERE a.Nazionalita='Statunitense' AND g.Descrizione='Fantascienza' EXCEPT SELECT a.CodiceAttore,a.Cognome FROM Film f JOIN Interpretazioni i ON i.Film=f.CodiceFilm JOIN Attori a ON a.CodiceAttore=i.Attore JOIN Generi g ON g.CodiceGenere=f.Genere WHERE g.Descrizione<>'Fantascienza';",
+   "solutionText": "",
+   "hints": [
+    "Usa EXCEPT."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-director-totals",
+   "category": "sql",
+   "title": "Attori e film per regista",
+   "source": "Eserciziario, p. 30",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni regista con film interpretati da attori, mostra codice, numero di attori diversi e numero di film diversi.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT f.Regista,COUNT(DISTINCT a.CodiceAttore),COUNT(DISTINCT f.CodiceFilm) FROM Film f JOIN Interpretazioni i ON i.Film=f.CodiceFilm JOIN Attori a ON a.CodiceAttore=i.Attore GROUP BY f.Regista;",
+   "solutionText": "",
+   "hints": [
+    "Serve COUNT(DISTINCT ...)."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-horror",
+   "category": "sql",
+   "title": "Durata horror per regista",
+   "source": "Eserciziario, p. 31–32 (soglie adattate)",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni regista con almeno 2 film, mostra codice e durata totale dei suoi film Horror in cui recita almeno 1 attore australiano.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT f.Regista,SUM(f.Durata) FROM Film f JOIN Generi g ON g.CodiceGenere=f.Genere WHERE g.Descrizione='Horror' AND f.Regista IN (SELECT Regista FROM Film GROUP BY Regista HAVING COUNT(*)>=2) AND EXISTS (SELECT 1 FROM Interpretazioni i JOIN Attori a ON a.CodiceAttore=i.Attore WHERE i.Film=f.CodiceFilm AND a.Nazionalita='Australiana') GROUP BY f.Regista;",
+   "solutionText": "",
+   "hints": [
+    "Usa due sottoquery, senza duplicare le durate."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-director-actor",
+   "category": "sql",
+   "title": "Film per coppia regista–attore",
+   "source": "Eserciziario, p. 42",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni coppia regista–attore mostra i due codici e il numero di film insieme.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT f.Regista,a.CodiceAttore,COUNT(*) FROM Film f JOIN Interpretazioni i ON i.Film=f.CodiceFilm JOIN Attori a ON a.CodiceAttore=i.Attore GROUP BY f.Regista,a.CodiceAttore;",
+   "solutionText": "",
+   "hints": [
+    "Raggruppa per entrambi i codici."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-small-cast",
+   "category": "sql",
+   "title": "Film con pochi attori",
+   "source": "Eserciziario, p. 43 (soglia adattata)",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Mostra regista e titolo dei film con almeno un attore ma meno di 2 attori.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT f.Regista,f.Titolo FROM Film f JOIN Interpretazioni i ON i.Film=f.CodiceFilm JOIN Attori a ON a.CodiceAttore=i.Attore GROUP BY f.CodiceFilm,f.Regista,f.Titolo HAVING COUNT(*)<2;",
+   "solutionText": "",
+   "hints": [
+    "Filtra i gruppi con HAVING."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-revenue-2005",
+   "category": "sql",
+   "title": "Incasso dei film recenti",
+   "source": "Eserciziario, p. 44",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Per ogni film successivo al 2005 con proiezioni, mostra codice, titolo e incasso totale.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT f.CodiceFilm,f.Titolo,SUM(p.Incasso) FROM Film f JOIN Proiezioni p ON p.Film=f.CodiceFilm WHERE f.Anno>2005 GROUP BY f.CodiceFilm,f.Titolo;",
+   "solutionText": "",
+   "hints": [
+    "Join, filtro e SUM."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "film-before-1930",
+   "category": "sql",
+   "title": "Cast tutto nato prima del 1945",
+   "source": "Eserciziario, p. 45–47 (soglia adattata ai dati)",
+   "mode": "sql",
+   "database": "film",
+   "prompt": "Conta gli attori dei film in cui recitano solo attori nati prima del 1945.",
+   "schema": "Registi(CodiceRegista, Nome, Cognome) · Film(CodiceFilm, Titolo, Anno, Durata, Genere, Regista) · Interpretazioni(Film, Attore) · Attori(CodiceAttore, Nome, Cognome, Nazionalita, AnnoNascita) · Generi(CodiceGenere, Descrizione) · Proiezioni(Film, Incasso)",
+   "solutionSQL": "SELECT COUNT(DISTINCT i.Attore) FROM Interpretazioni i WHERE i.Film NOT IN (SELECT j.Film FROM Interpretazioni j JOIN Attori a ON a.CodiceAttore=j.Attore WHERE a.AnnoNascita>=1945);",
+   "solutionText": "",
+   "hints": [
+    "Escludi i film con almeno un attore nato dal 1945 in poi."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "alg-capi-all",
+   "category": "algebra",
+   "title": "Capi con tutti stipendi alti",
+   "source": "Eserciziario, p. 96",
+   "mode": "text",
+   "database": null,
+   "prompt": "Impiegati(Matricola, Nome, Età, Stipendio), Supervisione(Impiegato, Capo). Trova i capi i cui impiegati guadagnano tutti più di 40.",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "π_Capo(Supervisione) − π_Capo(Supervisione ⋈_{Impiegato=Matricola} σ_{Stipendio≤40}(Impiegati))",
+   "hints": [
+    "Usa la differenza."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "bcnf-analysis-1",
+   "category": "normalization",
+   "title": "Analisi BCNF I",
+   "source": "Eserciziario, p. 119",
+   "mode": "text",
+   "database": null,
+   "prompt": "R(ABCDE), F={CE→A, D→E, CB→E, CE→B}. Decomponi in BCNF e controlla dati e dipendenze.",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Chiave: CD. Con CE→A: R1(ABCE) e R(CDE); con D→E: R2(DE), R3(CD). Dati e dipendenze sono preservati.",
+   "hints": [
+    "C e D non compaiono mai a destra."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "bcnf-analysis-2",
+   "category": "normalization",
+   "title": "Analisi BCNF II",
+   "source": "Eserciziario, p. 120",
+   "mode": "text",
+   "database": null,
+   "prompt": "R(ABCDE), F={AC→D, BD→A, BD→E, A→B}. Decomponi in BCNF e controlla dati e dipendenze.",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Chiavi: AC, BCD. Con BD→A: R1(ABDE), R2(BCD); in R1 con A→B: (AB), (ADE). Risultato AB, ADE, BCD. Dati preservati; AC→D, BD→A, BD→E perse. Sono possibili altre decomposizioni con scelte diverse.",
+   "hints": [
+    "Calcola BD+."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "ddl-studenti",
+   "category": "design",
+   "title": "DDL: tabella Studenti",
+   "source": "Eserciziario, p. 116",
+   "mode": "text",
+   "database": null,
+   "prompt": "Scrivi in SQL (PostgreSQL): crea studenti(matricola, nome, cognome, data_nascita, num_esami) senza vincoli; aggiungi media, telefono, email; rendi matricola chiave primaria; aggiungi unicità su (nome, cognome, data_nascita); elimina num_esami, il vincolo di unicità, email e telefono.",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "CREATE TABLE studenti(matricola INTEGER, nome TEXT, cognome TEXT, data_nascita DATE, num_esami INTEGER);\nALTER TABLE studenti ADD COLUMN media NUMERIC, ADD COLUMN telefono TEXT, ADD COLUMN email TEXT;\nALTER TABLE studenti ADD PRIMARY KEY(matricola);\nALTER TABLE studenti ADD CONSTRAINT u_stud UNIQUE(nome,cognome,data_nascita);\nALTER TABLE studenti DROP COLUMN num_esami;\nALTER TABLE studenti DROP CONSTRAINT u_stud;\nALTER TABLE studenti DROP COLUMN email, DROP COLUMN telefono;",
+   "hints": [
+    "Usa ALTER TABLE."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "plans-range",
+   "category": "plans",
+   "title": "Piani per filtro e ordinamento",
+   "source": "Eserciziario, p. 121",
+   "mode": "text",
+   "database": null,
+   "prompt": "Su R(A): SELECT [DISTINCT] A FROM R WHERE A BETWEEN 50 AND 100 ORDER BY A. Dai il piano senza e con DISTINCT, poi con indice su A. Infine con WHERE A=100, A chiave o no.",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Senza indice: TableScan → Filter → Project → Sort; con DISTINCT si aggiunge Distinct dopo Sort. Con indice: IndexFilter (o IndexOnlyFilter) → Project → Distinct, senza Sort. A=100 chiave: accesso con indice e Project. Non chiave: serve Distinct, non Sort.",
+   "hints": [
+    "L’indice restituisce i valori ordinati."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "recovery-warm",
+   "category": "transactions",
+   "title": "Ripresa a caldo con due checkpoint",
+   "source": "Eserciziario, p. 124",
+   "mode": "text",
+   "database": null,
+   "prompt": "DUMP, B(T1), B(T2), B(T3), I(T1,O1,A1), D(T2,O2,B2), B(T4), U(T4,O3,B3,A3), U(T1,O4,B4,A4), C(T2), CK(T1,T3,T4), B(T5), B(T6), U(T5,O5,B5,A5), A(T3), CK(T1,T4,T5,T6), B(T7), A(T4), U(T7,O6,B6,A6), U(T6,O3,B7,A7), B(T8), A(T7), guasto. Applica disfare-rifare.",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "UNDO={T1,T4,T5,T6,T7,T8}, REDO={}. A ritroso: O3=B7, O6=B6, O5=B5, O4=B4, O3=B3, elimina O1.",
+   "hints": [
+    "Parti dall’ultimo checkpoint."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "anomaly-1",
+   "category": "transactions",
+   "title": "Anomalie: schedule 1",
+   "source": "Eserciziario, p. 125",
+   "mode": "text",
+   "database": null,
+   "prompt": "Lo schedule r1(x), w1(x), r2(x), w2(y), a1, c2 produce anomalie?",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Lettura sporca: T2 legge x scritto da T1, che poi abortisce.",
+   "hints": [
+    "Guarda chi legge o sovrascrive dati di una transazione non conclusa."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "anomaly-2",
+   "category": "transactions",
+   "title": "Anomalie: schedule 2",
+   "source": "Eserciziario, p. 126",
+   "mode": "text",
+   "database": null,
+   "prompt": "Lo schedule r1(x), w1(x), r2(y), w2(y), a1, c2 produce anomalie?",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Nessuna anomalia: T1 e T2 usano dati diversi.",
+   "hints": [
+    "Guarda chi legge o sovrascrive dati di una transazione non conclusa."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "anomaly-3",
+   "category": "transactions",
+   "title": "Anomalie: schedule 3",
+   "source": "Eserciziario, p. 127",
+   "mode": "text",
+   "database": null,
+   "prompt": "Lo schedule r1(x), r2(x), r2(y), w2(y), r1(z), a1, c2 produce anomalie?",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Nessuna anomalia.",
+   "hints": [
+    "Guarda chi legge o sovrascrive dati di una transazione non conclusa."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "anomaly-4",
+   "category": "transactions",
+   "title": "Anomalie: schedule 4",
+   "source": "Eserciziario, p. 128",
+   "mode": "text",
+   "database": null,
+   "prompt": "Lo schedule r1(x), r2(x), w2(x), w1(x), c1, c2 produce anomalie?",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Perdita di aggiornamento: w1 sovrascrive la scrittura di T2.",
+   "hints": [
+    "Guarda chi legge o sovrascrive dati di una transazione non conclusa."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "anomaly-5",
+   "category": "transactions",
+   "title": "Anomalie: schedule 5",
+   "source": "Eserciziario, p. 129",
+   "mode": "text",
+   "database": null,
+   "prompt": "Lo schedule r1(x), r2(x), w2(x), r1(y), c1, c2 produce anomalie?",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Nessuna anomalia: T1 non rilegge x.",
+   "hints": [
+    "Guarda chi legge o sovrascrive dati di una transazione non conclusa."
+   ],
+   "reward": 1
+  },
+  {
+   "id": "anomaly-6",
+   "category": "transactions",
+   "title": "Anomalie: schedule 6",
+   "source": "Eserciziario, p. 129",
+   "mode": "text",
+   "database": null,
+   "prompt": "Lo schedule r1(x), w1(x), r2(x), w2(x), c1, c2 produce anomalie?",
+   "schema": "",
+   "solutionSQL": null,
+   "solutionText": "Nessuna anomalia in questa esecuzione: T1 fa commit prima di T2. T2 legge però un dato non ancora confermato.",
+   "hints": [
+    "Guarda chi legge o sovrascrive dati di una transazione non conclusa."
+   ],
+   "reward": 1
+  }
+ ],
+ "puzzles": [
+  {
+   "id": "case-blue-note",
+   "caseNumber": "FASCICOLO 001",
+   "category": "sql",
+   "title": "Il master scomparso al Blue Note",
+   "source": "Caso investigativo · SELECT, JOIN, filtri testuali e temporali",
+   "mode": "sql",
+   "database": "detective",
+   "difficulty": "Principiante · Intermedio",
+   "story": "Durante il concerto al Blue Note è sparito il master originale del nuovo album. L’archivio è stato trovato aperto e nel corridoio di servizio è stata recuperata una custodia vuota. Hai accesso ai registri degli ingressi, ai turni e alle testimonianze. Ricostruisci chi si trovava nell’area interessata e incrocia i dettagli attendibili prima di indicare il responsabile.",
+   "prompt": "Consegna finale: scrivi una query che restituisca il nome del sospettato responsabile. Incrocia l’ingresso nell’archivio tra le 21:00 e le 21:10 con una testimonianza attendibile sul dettaglio visto vicino alla scena.",
+   "objectives": [
+    "Esamina i reperti per ricostruire luogo e orario della sparizione.",
+    "Controlla chi è entrato nell’archivio nella finestra temporale indicata.",
+    "Incrocia gli ingressi con le testimonianze attendibili e identifica il sospettato."
+   ],
+   "schema": "Sospetti(Caso, IDSospetto, Nome, Ruolo, Dettaglio) · Ingressi(Caso, IDSospetto, Luogo, Ora, Metodo) · Dichiarazioni(Caso, IDTestimone, IDSospetto, Testo, Ora, Attendibile) · Turni(Caso, IDSospetto, Postazione, Inizio, Fine) · Reperti(Caso, IDReperto, Descrizione, Luogo, Ora, IDScopritore)",
+   "solutionSQL": "SELECT DISTINCT s.Nome\nFROM Sospetti AS s\nJOIN Ingressi AS i ON i.Caso = s.Caso AND i.IDSospetto = s.IDSospetto\nJOIN Dichiarazioni AS d ON d.Caso = s.Caso AND d.IDSospetto = s.IDSospetto\nWHERE s.Caso = 'blue-note'\n  AND i.Luogo = 'Archivio'\n  AND i.Ora BETWEEN '21:00' AND '21:10'\n  AND d.Attendibile = 1\n  AND d.Testo LIKE '%Giacca rossa%';",
+   "solutionText": "Il registro colloca Vera Neri nell’archivio alle 21:05. La testimonianza attendibile descrive una giacca rossa vicino all’archivio; il dettaglio del sospettato coincide. Il risultato della query è Vera Neri.",
+   "hints": [
+    "Prima interroga Reperti e Dichiarazioni per circoscrivere luogo, orario e dettaglio osservato.",
+    "Per il risultato finale collega Sospetti, Ingressi e Dichiarazioni usando sia Caso sia IDSospetto.",
+    "Filtra la testimonianza attendibile con Attendibile = 1 e cerca il dettaglio testuale con LIKE."
+   ],
+   "reward": 2
+  },
+  {
+   "id": "case-apollo-microphone",
+   "caseNumber": "FASCICOLO 002",
+   "category": "sql",
+   "title": "Il microfono fantasma del Teatro Apollo",
+   "source": "Caso investigativo · JOIN, alibi e ricerca testuale",
+   "mode": "sql",
+   "database": "detective",
+   "difficulty": "Intermedio",
+   "story": "Pochi minuti prima del secondo atto, il microfono vintage del Teatro Apollo è sparito dal retropalco. La porta laterale era rimasta aperta e quattro persone avevano accesso all’area. Le telecamere non hanno ripreso il furto, ma una testimonianza attendibile descrive una custodia metallica vista dietro le quinte. Incrocia i registri e scopri chi ha avuto l’occasione.",
+   "prompt": "Consegna finale: restituisci il nome della persona che è entrata nel retropalco tra le 19:40 e le 19:50 e corrisponde al dettaglio della testimonianza attendibile.",
+   "objectives": [
+    "Trova nei reperti l’oggetto mancante e l’area in cui è sparito.",
+    "Consulta gli ingressi registrati al retropalco nell’intervallo del furto.",
+    "Verifica quale sospettato corrisponde alla custodia descritta nella testimonianza attendibile."
+   ],
+   "schema": "Sospetti(Caso, IDSospetto, Nome, Ruolo, Dettaglio) · Ingressi(Caso, IDSospetto, Luogo, Ora, Metodo) · Dichiarazioni(Caso, IDTestimone, IDSospetto, Testo, Ora, Attendibile) · Turni(Caso, IDSospetto, Postazione, Inizio, Fine) · Reperti(Caso, IDReperto, Descrizione, Luogo, Ora, IDScopritore)",
+   "solutionSQL": "SELECT DISTINCT s.Nome\nFROM Sospetti AS s\nJOIN Ingressi AS i ON i.Caso = s.Caso AND i.IDSospetto = s.IDSospetto\nJOIN Dichiarazioni AS d ON d.Caso = s.Caso AND d.IDSospetto = s.IDSospetto\nWHERE s.Caso = 'apollo'\n  AND i.Luogo = 'Retropalco'\n  AND i.Ora BETWEEN '19:40' AND '19:50'\n  AND d.Attendibile = 1\n  AND d.Testo LIKE '%valigia argentata%';",
+   "solutionText": "Sara Conti è registrata nel retropalco alle 19:43 e la testimonianza attendibile riferisce di una valigia argentata. I due indizi coincidono.",
+   "hints": [
+    "Il reperto indica l’area e l’ora in cui si è notata la scomparsa.",
+    "Collega i sospettati ai registri d’ingresso e alle dichiarazioni.",
+    "La dichiarazione attendibile è marcata con Attendibile = 1; il dettaglio si può filtrare con LIKE."
+   ],
+   "reward": 2
+  }
+ ]
 }
