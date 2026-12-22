@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const api = async (path, body) => {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), /\/api\/(ai|check)/.test(path) ? 120000 : 15000);
   try {
     const options = body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {};
     const res = await fetch(path, {...options,signal:controller.signal});
@@ -10,7 +10,7 @@ const api = async (path, body) => {
     if (!res.ok) throw new Error(data.error || 'Richiesta non riuscita.');
     return data;
   } catch (error) {
-    if (error.name === 'AbortError') throw new Error('Il server non ha risposto entro 15 secondi. Controlla che SQL Practice sia ancora in esecuzione e riprova.');
+    if (error.name === 'AbortError') throw new Error('Il server non ha risposto in tempo. Controlla che SQL Practice sia ancora in esecuzione e riprova.');
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -51,8 +51,8 @@ function renderWork(item,target,section){
   const editor=root.querySelector(`#${editorId}`), fb=root.querySelector('.work-feedback');
   editor.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();root.querySelector('.run-query')?.click()}});
   root.querySelector('.get-hint').onclick=async()=>{try{const d=await api('/api/hint',{id:item.id});setProgress(d.progress);feedback(fb,`Indizio ${d.index}/${d.total}: ${d.hint}`,'success')}catch(e){feedback(fb,e.message,'error')}};
-  root.querySelector('.show-solution').onclick=async()=>{try{const d=await api('/api/solution',{id:item.id});$('#solution-sql').textContent=d.sql||'Per questa traccia non c’è un’unica risposta SQL.';$('#solution-explanation').textContent=d.explanation||'';$('#solution-dialog').showModal()}catch(e){feedback(fb,e.message,'error')}};
-  if(isSQL){const schemaBox=root.querySelector('.schema-box');if(schemaBox&&item.database)showSchemaTables(schemaBox,item.schema,item.database);attachAutocomplete(editor,item.database);root.querySelector('.run-query').onclick=()=>runQuery(item,editor.value,root);root.querySelector('.check-query').onclick=()=>checkQuery(item,editor.value,section,root)}
+  root.querySelector('.show-solution').onclick=async()=>{try{const d=await api('/api/solution',{id:item.id});const mine=progress.solutions?.[item.id];$('#solution-sql').textContent=d.sql?(mine?`-- La tua soluzione\n${mine}\n\n-- Soluzione di riferimento\n${d.sql}`:d.sql):'Per questa traccia non c’è un’unica risposta SQL.';$('#solution-explanation').textContent=d.explanation||'';$('#solution-dialog').showModal()}catch(e){feedback(fb,e.message,'error')}};
+  if(isSQL){editor.value=progress.solutions?.[item.id]||'';const schemaBox=root.querySelector('.schema-box');if(schemaBox&&item.database)showSchemaTables(schemaBox,item.schema,item.database);attachAutocomplete(editor,item.database);root.querySelector('.run-query').onclick=()=>runQuery(item,editor.value,root);root.querySelector('.check-query').onclick=()=>checkQuery(item,editor.value,section,root)}
   else root.querySelector('.ai-check-theory').onclick=async e=>{const button=e.currentTarget;if(!editor.value.trim()){feedback(fb,'Scrivi prima la tua risposta.','error');return}button.disabled=true;feedback(fb,'L’IA sta controllando la risposta…');try{const d=await api('/api/ai/check-theory',{id:item.id,answer:editor.value});setProgress(d.progress);feedback(fb,d.message,d.correct?'success':'error')}catch(err){feedback(fb,err.message,'error')}finally{button.disabled=false}};
   if(!isSQL)root.querySelector('.mark-theory').onclick=async()=>{if(editor.value.trim().length<15){feedback(fb,'Aggiungi qualche passaggio del tuo ragionamento prima di registrare l’autovalutazione.','error');return}try{const d=await api('/api/mark-theory',{id:item.id});setProgress(d.progress);feedback(fb,d.message+(d.awarded?' Hai guadagnato 1 indizio.':''),'success')}catch(e){feedback(fb,e.message,'error')}};
   if(item.database){activeDB=item.database;if(target==='exercise-work')$('#db-select').value=item.database;}

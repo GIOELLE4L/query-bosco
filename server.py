@@ -319,14 +319,17 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length", "0"))
         if n > 2_000_000: raise ValueError("Richiesta troppo grande.")
         return json.loads(self.rfile.read(n) or b"{}")
+    def local(self):
+        return self.headers.get("Host","").split(":")[0] in ("127.0.0.1","localhost")
     def do_GET(self):
+        if not self.local(): self.send_error(403); return
         u = urlparse(self.path)
         if u.path.startswith("/api/"):
             try: self.api_get(u.path, parse_qs(u.query))
             except Exception as e: self.send_json(400, {"error": str(e)})
             return
         rel = "/index.html" if u.path == "/" else u.path
-        if ".." in rel: self.send_error(404); return
+        if rel not in ("/index.html", "/app.js", "/styles.css"): self.send_error(404); return
         path = (ROOT / rel.lstrip("/")).resolve()
         if ROOT not in path.parents and path != ROOT / "index.html": self.send_error(404); return
         if not path.is_file(): self.send_error(404); return
@@ -362,6 +365,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"name":name,"tables":tables}
         finally: con.close()
     def do_POST(self):
+        if not self.local() or not self.headers.get("Content-Type","").startswith("application/json"): self.send_error(403); return
         try:
             data = self.body(); path = urlparse(self.path).path
             if path == "/api/query": return self.send_json(200, run_sql(data.get("database"), data.get("sql")))
